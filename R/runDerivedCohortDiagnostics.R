@@ -106,6 +106,7 @@ runDerivedCohortDiagnostics <- function(connectionDetails,
     useChads2                           = TRUE,
     useChads2Vasc                       = TRUE,
     useHfrs                             = FALSE,
+    useCareSiteId                       = FALSE, # covariate_id = care_site_id * 1000 + 12 overflows Redshift's 4-byte INT (FeatureExtraction casts it back to INT) when care_site_id values are large
     temporalStartDays = c(
       -9999, # anytime prior
       -365, # long term prior
@@ -143,6 +144,20 @@ runDerivedCohortDiagnostics <- function(connectionDetails,
   # --- 3. point CohortDiagnostics at the derived cohort table ---------------
   cohortTableNames <- CohortGenerator::getCohortTableNames(cohortTable = cohortTableNew)
 
+  # The derived cohorts were inserted into a bare cohort table, so the companion
+  # statistics tables (<cohortTableNew>_inclusion, _inclusion_result,
+  # _inclusion_stats, _summary_stats, _censor_stats) do not exist. executeDiagnostics
+  # requires them when runInclusionStatistics = TRUE (it exports inclusion-rule
+  # names even for cohorts that carry no inclusion rules). Create the missing
+  # stats tables WITHOUT dropping the populated base table - incremental = TRUE
+  # only creates tables that are absent.
+  CohortGenerator::createCohortTables(
+    connectionDetails    = connectionDetails,
+    cohortDatabaseSchema = cohortDatabaseSchema,
+    cohortTableNames     = cohortTableNames,
+    incremental          = TRUE
+  )
+
   # --- 4. run ----------------------------------------------------------------
   CohortDiagnostics::executeDiagnostics(
     cohortDefinitionSet       = cohortDefinitionSet,
@@ -160,10 +175,10 @@ runDerivedCohortDiagnostics <- function(connectionDetails,
     minCellCount              = minCellCount,
     temporalCovariateSettings = temporalCovariateSettings,
     # concept-based diagnostics need real cohort JSON -> off for pre-built cohorts
-    runInclusionStatistics        = FALSE,
-    runIncludedSourceConcepts     = FALSE,
+    runInclusionStatistics        = TRUE,
+    runIncludedSourceConcepts     = TRUE,
     runOrphanConcepts             = FALSE,
-    runBreakdownIndexEvents       = FALSE,
+    runBreakdownIndexEvents       = TRUE,
     # these run off the generated cohort table -> keep on
     runVisitContext               = TRUE,
     runIncidenceRate              = TRUE,

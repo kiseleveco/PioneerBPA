@@ -28,6 +28,9 @@
 #'     \code{\link{createDerivedCohorts}}.
 #'   \item \strong{runDiagnostics} - characterise the derived cohorts with
 #'     \code{\link{runDerivedCohortDiagnostics}}.
+#'   \item \strong{runDrugExposureDiagnostics} - focused drug-exposure
+#'     characterisation of the derived cohorts with
+#'     \code{\link{runDrugExposureDiagnostics}}.
 #'   \item \strong{runIRandTTEAnalysis} - append the target cohorts into the base
 #'     cohort table (\code{\link{appendDerivedCohortsToBase}}) and estimate
 #'     incidence rates and time-to-event for the safety outcomes with
@@ -37,6 +40,8 @@
 #'     \code{\link{runCohortMethodAnalysis}}.
 #'   \item \strong{runTreatmentPatterns} - reconstruct dosing regimens and
 #'     denosumab/ZA switching with \code{\link{runTreatmentPatternAnalysis}}.
+#'   \item \strong{runSensitivity} - build an isolated set of sensitivity
+#'     cohorts and report their counts with \code{\link{runSensitivityAnalysis}}.
 #' }
 #'
 #' @param connectionDetails        DatabaseConnector connection details object.
@@ -76,12 +81,16 @@
 #' @param createTargetTable        Logical. Run the target table step.
 #' @param createDerivedCohorts     Logical. Run the derived cohort step.
 #' @param runDiagnostics           Logical. Run the diagnostics step.
+#' @param runDrugExposureDiagnostics Logical. Run the focused drug-exposure
+#'   characterisation step.
 #' @param runIRandTTEAnalysis      Logical. Run the incidence-rate /
 #'   time-to-event safety analysis step.
 #' @param runComparativeEffectiveness Logical. Run the comparative-effectiveness
 #'   (CohortMethod) step.
 #' @param runTreatmentPatterns     Logical. Run the treatment-pattern / switch
 #'   analysis step.
+#' @param runSensitivity           Logical. Run the isolated sensitivity cohort
+#'   analysis (needs \code{bpaAa} and \code{bpaAll}). Default \code{FALSE}.
 #' @param psMethod                 Propensity-score adjustment for the
 #'   comparative-effectiveness step: \code{"matching"} (default) or
 #'   \code{"weighting"}.
@@ -114,7 +123,6 @@ execute <- function(connectionDetails,
                     bpaDenosumab,
                     bpaAa               = NULL,
                     bpaAll              = NULL,
-                    sensitivity,
                     adt,
                     arpi,
                     chemo,
@@ -125,10 +133,12 @@ execute <- function(connectionDetails,
                     createTargetTable      = TRUE,
                     createDerivedCohorts   = TRUE,
                     runDiagnostics         = TRUE,
+                    runDrugExposureDiagnostics = TRUE,
                     packageName            = "PioneerBPA",
                     runIRandTTEAnalysis    = TRUE,
                     runComparativeEffectiveness = TRUE,
                     runTreatmentPatterns   = TRUE,
+                    runSensitivity         = FALSE,
                     psMethod               = c("matching", "weighting"),
                     excludedCovariateConceptIds = c(),
                     cmRiskWindowStart      = 1,
@@ -173,7 +183,6 @@ execute <- function(connectionDetails,
       bpaDenosumab         = bpaDenosumab,
       bpaAa                = bpaAa,
       bpaAll               = bpaAll,
-      sensitivity          = sensitivity,
       adt                  = adt,
       arpi                 = arpi,
       chemo                = chemo,
@@ -220,6 +229,26 @@ execute <- function(connectionDetails,
       vocabularyDatabaseSchema = vocabularyDatabaseSchema,
       minCellCount         = minCellCount,
       packageName          = packageName
+    )
+  }
+
+  # --------------------------------------------------------------------------
+  # 4b. Focused drug-exposure characterisation of the derived cohorts
+  # --------------------------------------------------------------------------
+  if (runDrugExposureDiagnostics) {
+    ParallelLogger::logInfo("Running drug-exposure diagnostics")
+    PioneerBPA::runDrugExposureDiagnostics(
+      connectionDetails        = connectionDetails,
+      cdmDatabaseSchema        = cdmDatabaseSchema,
+      vocabularyDatabaseSchema = vocabularyDatabaseSchema,
+      cohortDatabaseSchema     = cohortDatabaseSchema,
+      cohortTableNew           = cohortTableNew,
+      databaseId               = databaseId,
+      databaseName             = databaseName,
+      databaseDescription      = databaseDescription,
+      outputFolder             = outputFolder,
+      minCellCount             = minCellCount,
+      packageName              = packageName
     )
   }
 
@@ -292,6 +321,31 @@ execute <- function(connectionDetails,
       cohortDatabaseSchema = cohortDatabaseSchema,
       drugCohortTable      = cohortTable,
       armCohortTable       = cohortTableNew,
+      databaseId           = databaseId,
+      outputFolder         = outputFolder,
+      minCellCount         = minCellCount,
+      packageName          = packageName
+    )
+  }
+
+  # --------------------------------------------------------------------------
+  # 8. Sensitivity cohorts (isolated: own target + derived tables, own folder)
+  # --------------------------------------------------------------------------
+  if (runSensitivity) {
+    ParallelLogger::logInfo("Running sensitivity cohort analysis")
+    PioneerBPA::runSensitivityAnalysis(
+      connectionDetails    = connectionDetails,
+      cohortDatabaseSchema = cohortDatabaseSchema,
+      cohortTable          = cohortTable,
+      targetMetastasis     = targetMetastasis,
+      targetBones          = targetBones,
+      bpaZa                = bpaZa,
+      bpaDenosumab         = bpaDenosumab,
+      bpaAa                = bpaAa,
+      bpaAll               = bpaAll,
+      adt                  = adt,
+      arpi                 = arpi,
+      chemo                = chemo,
       databaseId           = databaseId,
       outputFolder         = outputFolder,
       minCellCount         = minCellCount,
