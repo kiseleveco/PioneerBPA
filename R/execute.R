@@ -188,6 +188,10 @@ execute <- function(config,
   # 3. Characterize ALL cohorts - base + derived (core: one executeDiagnostics
   #    call; cohortIds = NULL selects every cohort from CohortsToCreate.csv and
   #    DerivedCohorts.csv; study overrides in CharacterizationSettings.csv).
+  #    derivedCohortsFile/derivedCohortTable are still passed: the derived ids
+  #    are NOT in CohortsToCreate.csv, so without the file the core would not
+  #    know them and would skip the 90xxx cohorts. appendDerivedCohorts = FALSE
+  #    because step 2 already appended them into the base cohort table.
   #    Concept-based diagnostics are off: derived cohorts are pre-built in a
   #    table and carry no Circe JSON (the core forces these off as well).
   # --------------------------------------------------------------------------
@@ -199,6 +203,7 @@ execute <- function(config,
       cohortIds                 = NULL,   # all base + derived cohorts
       derivedCohortsFile        = "DerivedCohorts.csv",
       derivedCohortTable        = derivedCohortTable,
+      appendDerivedCohorts      = FALSE,  # already appended in step 2
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,
@@ -224,6 +229,7 @@ execute <- function(config,
       settingsFile                  = "DrugExposureSettings.csv",  # useDrugExposure = TRUE only
       derivedCohortsFile            = "DerivedCohorts.csv",
       derivedCohortTable            = derivedCohortTable,
+      appendDerivedCohorts          = FALSE,  # already appended in step 2
       exportSubFolder               = "drugExposureDiagnostics",
       runTemporalCohortCharacterization = TRUE,
       runBreakdownIndexEvents       = FALSE,
