@@ -5,77 +5,62 @@
 \title{Execute the PioneerBPA study}
 \usage{
 execute(
-  connectionDetails,
-  cdmDatabaseSchema,
-  vocabularyDatabaseSchema = cdmDatabaseSchema,
-  cohortDatabaseSchema,
-  cohortTable,
-  cohortTableNew,
-  targetTable,
-  outputFolder,
-  databaseId,
-  databaseName = databaseId,
-  databaseDescription = databaseId,
-  targetMetastasis,
-  targetBones,
-  bpaZa,
-  bpaDenosumab,
-  adt,
-  arpi,
-  chemo,
-  minCellCount = 5,
-  incrementalCohorts = TRUE,
-  includeCohortStats = FALSE,
+  config,
+  targetMetastasis = 1768,
+  targetBones = 1769,
+  bpaZa = 1770,
+  bpaDenosumab = 1771,
+  bpaAa = NULL,
+  bpaAll = NULL,
+  adt = 1772,
+  arpi = 1773,
+  chemo = 1774,
+  derivedCohortTable = "cohortTableNew",
+  databaseName = NULL,
+  databaseDescription = NULL,
+  deathCohortId = NULL,
   generateCohorts = TRUE,
-  createTargetTable = TRUE,
   createDerivedCohorts = TRUE,
   runDiagnostics = TRUE,
   runDrugExposureDiagnostics = TRUE,
-  packageName = "PioneerBPA",
   runIRandTTEAnalysis = TRUE,
   runComparativeEffectiveness = TRUE,
   runTreatmentPatterns = TRUE,
+  runSensitivity = FALSE,
+  incrementalCohorts = TRUE,
+  includeCohortStats = TRUE,
+  stratifyBy = NULL,
+  runAalenJohansen = FALSE,
   psMethod = c("matching", "weighting"),
   excludedCovariateConceptIds = c(),
   cmRiskWindowStart = 1,
   cmRiskWindowEnd = 1095,
   cmMinCohortSize = 100,
-  cmMinOutcomeEvents = 10
+  cmMinOutcomeEvents = 10,
+  packageName = "PioneerBPA"
 )
 }
 \arguments{
-\item{connectionDetails}{DatabaseConnector connection details object.}
+\item{config}{A config object created by
+\code{UEHCoreAnalytics::createCoreConfig} (connection details, CDM /
+vocabulary / cohort schemas, base cohort table, database id, output
+folder, min cell count).}
 
-\item{cdmDatabaseSchema}{Schema containing the OMOP CDM tables (read-only).}
+\item{targetMetastasis}{\code{cohort_definition_id} of the metastatic
+prostate cancer cohort (used by the sensitivity analysis).}
 
-\item{vocabularyDatabaseSchema}{Schema containing the vocabulary tables
-(typically the same as \code{cdmDatabaseSchema}).}
-
-\item{cohortDatabaseSchema}{Schema where cohort tables will be written
-(needs read / write / delete).}
-
-\item{cohortTable}{Base name for the cohort table populated by
-\code{\link{generateStudyCohorts}}.}
-
-\item{cohortTableNew}{Name of the derived cohort table.}
-
-\item{targetTable}{Name of the study target table.}
-
-\item{outputFolder}{Path where all result files will be written.}
-
-\item{databaseId}{Short database identifier (no spaces).}
-
-\item{databaseName}{Human-readable database name.}
-
-\item{databaseDescription}{Longer database description.}
-
-\item{targetMetastasis}{\code{cohort_definition_id} of the metastatic prostate cancer cohort.}
-
-\item{targetBones}{\code{cohort_definition_id} of the bone metastatic site cohort.}
+\item{targetBones}{\code{cohort_definition_id} of the bone metastatic site
+cohort (sensitivity analysis).}
 
 \item{bpaZa}{\code{cohort_definition_id} of the zoledronic acid (ZA) cohort.}
 
 \item{bpaDenosumab}{\code{cohort_definition_id} of the denosumab cohort.}
+
+\item{bpaAa}{\code{cohort_definition_id} of the alendronic acid cohort
+(sensitivity analysis only; \code{NULL} skips it).}
+
+\item{bpaAll}{\code{cohort_definition_id} of the any-BPA cohort
+(sensitivity analysis only).}
 
 \item{adt}{\code{cohort_definition_id} of the ADT cohort.}
 
@@ -83,34 +68,50 @@ execute(
 
 \item{chemo}{\code{cohort_definition_id} of the chemotherapy cohort.}
 
-\item{minCellCount}{Minimum cell count for censoring small counts in the diagnostics output.}
+\item{derivedCohortTable}{Name of the derived cohort table. Default
+\code{"cohortTableNew"}.}
 
-\item{incrementalCohorts}{Logical. Passed to \code{\link{generateStudyCohorts}} as \code{incremental}.}
+\item{databaseName}{Human-readable database name (defaults to
+\code{config$databaseId}).}
 
-\item{includeCohortStats}{Logical. Passed to \code{\link{generateStudyCohorts}}.}
+\item{databaseDescription}{Longer database description (defaults to
+\code{config$databaseId}).}
+
+\item{deathCohortId}{Optional \code{cohort_definition_id} of a death cohort,
+used as the competing risk when \code{runAalenJohansen = TRUE}. Set in
+\code{extras/codeToRun.R}.}
 
 \item{generateCohorts}{Logical. Run the cohort generation step.}
 
-\item{createTargetTable}{Logical. Run the target table step.}
-
 \item{createDerivedCohorts}{Logical. Run the derived cohort step.}
 
-\item{runDiagnostics}{Logical. Run the diagnostics step.}
+\item{runDiagnostics}{Logical. Run the characterization step.}
 
 \item{runDrugExposureDiagnostics}{Logical. Run the focused drug-exposure
-characterisation step.}
-
-\item{packageName}{Name of this package.}
+characterization step.}
 
 \item{runIRandTTEAnalysis}{Logical. Run the incidence-rate / time-to-event
-safety analysis step (appends the target cohorts into the base cohort table
-first).}
+safety analysis step.}
 
 \item{runComparativeEffectiveness}{Logical. Run the comparative-effectiveness
 (CohortMethod) step.}
 
 \item{runTreatmentPatterns}{Logical. Run the treatment-pattern / switch
 analysis step.}
+
+\item{runSensitivity}{Logical. Run the isolated sensitivity cohort analysis
+(needs \code{bpaAa} and \code{bpaAll}). Default \code{FALSE}.}
+
+\item{incrementalCohorts}{Logical. Passed to the core cohort generation
+as \code{incremental}.}
+
+\item{includeCohortStats}{Logical. Passed to the core cohort generation.}
+
+\item{stratifyBy}{Optional stratification for IR / TTE, a subset of
+\code{c("sex", "ageGroup", "charlson", "comorbidity")} (core).}
+
+\item{runAalenJohansen}{Logical. Add Aalen-Johansen CIFs with
+\code{deathCohortId} as competing risk to the TTE analysis (core).}
 
 \item{psMethod}{Propensity-score adjustment for the comparative-effectiveness
 step: \code{"matching"} (default) or \code{"weighting"}.}
@@ -125,13 +126,41 @@ comparative-effectiveness Cox models. Defaults \code{1} and \code{1095}.}
 \item{cmMinCohortSize}{Minimum subjects per arm for the comparative analysis.
 Default 100.}
 
-\item{cmMinOutcomeEvents}{Minimum events per arm to fit a Cox model. Default
-10.}
+\item{cmMinOutcomeEvents}{Minimum events per arm to fit a Cox model. Default 10.}
+
+\item{packageName}{Name of this package.}
 }
 \description{
-Runs the full PioneerBPA analysis end to end: cohort generation, target
-table assembly, derived cohort construction, CohortDiagnostics, the
-incidence-rate / time-to-event safety analysis, and the comparative-
-effectiveness (denosumab vs zoledronic acid) CohortMethod analysis. Each step
-is individually switchable so a site can (re)run just part of the study.
+Runs the full PioneerBPA analysis end to end on top of the shared
+\code{UEHCoreAnalytics} core library. Each analytical step is individually
+switchable so a site can (re)run just part of the study. The steps run in
+the following order:
+}
+\details{
+\enumerate{
+\item \strong{generateCohorts} - instantiate the base study cohorts on the
+CDM with \code{UEHCoreAnalytics::generateStudyCohorts}.
+\item \strong{createDerivedCohorts} - build the derived cohorts declared
+in \code{inst/settings/DerivedCohorts.csv} (core grammar) with
+\code{UEHCoreAnalytics::createDerivedCohorts}, appended into the base
+cohort table so all later single-table analyses see base + derived
+cohorts.
+\item \strong{runDiagnostics} - characterise base + derived cohorts with
+one \code{UEHCoreAnalytics::runCharacterizationAnalyses} call (study
+overrides in \code{inst/settings/CharacterizationSettings.csv}).
+\item \strong{runDrugExposureDiagnostics} - study-specific focused
+ drug-exposure characterisation of the derived cohorts with
+\code{\link{runDrugExposureDiagnostics}}.
+\item \strong{runIRandTTEAnalysis} - incidence rates and time-to-event
+(Kaplan-Meier, optional Aalen-Johansen) for the safety outcomes in
+\code{inst/settings/IRsettings.csv} with
+\code{UEHCoreAnalytics::runIncidenceRates} and
+\code{UEHCoreAnalytics::runTimeToEvent}.
+\item \strong{runComparativeEffectiveness} - compare denosumab (90210)
+vs zoledronic acid (90220) with \code{\link{runCohortMethodAnalysis}}.
+\item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
+switching with \code{\link{runTreatmentPatternAnalysis}}.
+\item \strong{runSensitivity} - isolated sensitivity cohorts (own target
++ derived tables) with \code{\link{runSensitivityAnalysis}}.
+}
 }

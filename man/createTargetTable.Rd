@@ -2,7 +2,7 @@
 % Please edit documentation in R/createTargetTable.R
 \name{createTargetTable}
 \alias{createTargetTable}
-\title{Build the study target table}
+\title{Build the study target table (BPA arms)}
 \usage{
 createTargetTable(
   connectionDetails,
@@ -13,6 +13,8 @@ createTargetTable(
   targetBones,
   bpaZa,
   bpaDenosumab,
+  bpaAa,
+  bpaAll,
   adt,
   arpi,
   chemo,
@@ -26,7 +28,7 @@ createTargetTable(
 (needs read / write / delete).}
 
 \item{cohortTable}{Base name of the cohort table populated by
-\code{\link{generateStudyCohorts}}.}
+\code{UEHCoreAnalytics::generateStudyCohorts}.}
 
 \item{targetTable}{Name of the target table to build.}
 
@@ -39,6 +41,10 @@ prostate cancer cohort.}
 
 \item{bpaDenosumab}{\code{cohort_definition_id} of the denosumab cohort.}
 
+\item{bpaAa}{\code{cohort_definition_id} of the alendronic acid (AA) cohort.}
+
+\item{bpaAll}{\code{cohort_definition_id} of the any-BPA cohort.}
+
 \item{adt}{\code{cohort_definition_id} of the ADT cohort.}
 
 \item{arpi}{\code{cohort_definition_id} of the ARPI cohort.}
@@ -50,5 +56,18 @@ prostate cancer cohort.}
 \description{
 Assembles the study \code{targetTable} from the generated cohorts by running
 three combination SQL scripts in sequence: metastasis + bone,
-metastasis + bone + BPA, and metastasis + bone + BPA + systemic treatment.
+metastasis + bone + BPA (ZA / denosumab / AA / any-BPA arms), and
+metastasis + bone + BPA + systemic treatment.
+}
+\details{
+Each step opens its own database connection, loads and renders the SQL from
+\code{inst/sql/sql_server/} with \code{SqlRender::loadRenderTranslateSql},
+executes it, and disconnects. Cohort identifiers are supplied as the
+\code{cohort_definition_id} values produced by
+\code{UEHCoreAnalytics::generateStudyCohorts}.
+
+The main workflow no longer uses this table: the derived cohorts are
+declared in \code{inst/settings/DerivedCohorts.csv} and built by the core
+(\code{UEHCoreAnalytics::createDerivedCohorts}). This target table is used
+by the isolated sensitivity analysis (\code{\link{runSensitivityAnalysis}}).
 }

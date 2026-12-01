@@ -14,15 +14,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-#' Build the study target table
+#' Build the study target table (BPA arms)
 #'
 #' Assembles the study \code{targetTable} from the generated cohorts by running
 #' three combination SQL scripts in sequence:
 #' \enumerate{
 #'   \item \code{metastasis_bone_combine.sql} - combines the metastatic
 #'     prostate cancer cohort with the bone metastatic site cohort.
-#'   \item \code{metastasis_bone_bpa_combine.sql} - layers on the bone
-#'     protective agents (zoledronic acid and denosumab).
+#'   \item \code{metastasis_bone_bpa_sensitivity_combine.sql} - layers on the
+#'     bone protective agents (zoledronic acid, denosumab, alendronic acid,
+#'     and any other BPA) and derives \code{bpa_type}.
 #'   \item \code{Systemic_treatment_join.sql} - joins on the systemic
 #'     treatment cohorts (ADT, ARPI, chemotherapy).
 #' }
@@ -30,13 +31,19 @@
 #' Each step opens its own database connection, loads and renders the SQL from
 #' \code{inst/sql/sql_server/} with \code{SqlRender::loadRenderTranslateSql},
 #' executes it, and disconnects. Cohort identifiers are supplied as the
-#' \code{cohort_definition_id} values produced by \code{\link{generateStudyCohorts}}.
+#' \code{cohort_definition_id} values produced by
+#' \code{UEHCoreAnalytics::generateStudyCohorts}.
+#'
+#' The main workflow no longer uses this table: the derived cohorts are
+#' declared in \code{inst/settings/DerivedCohorts.csv} and built by the core
+#' (\code{UEHCoreAnalytics::createDerivedCohorts}). This target table is used
+#' by the isolated sensitivity analysis (\code{\link{runSensitivityAnalysis}}).
 #'
 #' @param connectionDetails    DatabaseConnector connection details object.
 #' @param cohortDatabaseSchema Schema holding the cohort and target tables
 #'   (needs read / write / delete).
 #' @param cohortTable          Base name of the cohort table populated by
-#'   \code{\link{generateStudyCohorts}}.
+#'   \code{UEHCoreAnalytics::generateStudyCohorts}.
 #' @param targetTable          Name of the target table to build.
 #' @param targetMetastasis     \code{cohort_definition_id} of the metastatic
 #'   prostate cancer cohort.
@@ -45,6 +52,10 @@
 #' @param bpaZa                \code{cohort_definition_id} of the zoledronic
 #'   acid (ZA) cohort.
 #' @param bpaDenosumab         \code{cohort_definition_id} of the denosumab
+#'   cohort.
+#' @param bpaAa                \code{cohort_definition_id} of the alendronic
+#'   acid (AA) cohort.
+#' @param bpaAll               \code{cohort_definition_id} of the any-BPA
 #'   cohort.
 #' @param adt                  \code{cohort_definition_id} of the ADT cohort.
 #' @param arpi                 \code{cohort_definition_id} of the ARPI cohort.
@@ -66,8 +77,7 @@ createTargetTable <- function(connectionDetails,
                               adt,
                               arpi,
                               chemo,
-                              packageName = "PioneerBPA",
-                              sensitivity = FALSE) {
+                              packageName = "PioneerBPA") {
 
   # Each step opens its own connection, loads and renders the SQL, executes it,
   # and disconnects. Parameters common to every step are captured from the
@@ -93,18 +103,12 @@ createTargetTable <- function(connectionDetails,
           target_metastasis = targetMetastasis,
           target_bones      = targetBones)
 
-  ## Combine metastasis + bone + BPA
-  if (sensitivity) {
-    runStep("metastasis_bone_bpa_sensitivity_combine.sql",
-            bpa_za        = bpaZa,
-            bpa_denosumab = bpaDenosumab,
-            bpa_aa        = bpaAa,
-            bpa_all       = bpaAll)
-  } else {
-    runStep("metastasis_bone_bpa_combine.sql",
-            bpa_za        = bpaZa,
-            bpa_denosumab = bpaDenosumab)
-  }
+  ## Combine metastasis + bone + BPA (ZA / denosumab / AA / any-BPA arms)
+  runStep("metastasis_bone_bpa_sensitivity_combine.sql",
+          bpa_za        = bpaZa,
+          bpa_denosumab = bpaDenosumab,
+          bpa_aa        = bpaAa,
+          bpa_all       = bpaAll)
 
   ## Combine metastasis + bone + BPA + systemic treatment
   runStep("Systemic_treatment_join.sql",

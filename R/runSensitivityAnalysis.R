@@ -20,7 +20,7 @@
 #' cohorts and reports their counts. Nothing is shared with the main workflow:
 #' it assembles its own sensitivity target table (\code{targetTableSensitivity})
 #' with the four BPA arms (ZA / denosumab / AA / other-BPA) via
-#' \code{\link{createTargetTable}} with \code{sensitivity = TRUE}, stages it with
+#' \code{\link{createTargetTable}}, stages it with
 #' \code{cohort_src_sensitivity.sql}, and writes the sensitivity cohorts to their
 #' own derived table (\code{cohortTableSensitivity}). The main \code{targetTable}
 #' and \code{cohortTableNew} are never touched.
@@ -106,8 +106,7 @@ runSensitivityAnalysis <- function(connectionDetails,
     adt                  = adt,
     arpi                 = arpi,
     chemo                = chemo,
-    packageName          = packageName,
-    sensitivity          = TRUE
+    packageName          = packageName
   )
 
   # --------------------------------------------------------------------------
