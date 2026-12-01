@@ -124,7 +124,6 @@ TTE) come from the pinned **UEHCoreAnalytics** core library; this package's
 | `R/execute.R` | `execute()` | **Main entry point** — builds on a `UEHCoreAnalytics` config object and orchestrates core + study-specific steps. |
 | `R/createTargetTable.R` | `createTargetTable()` | Combines metastasis + bone + BPA-arm + systemic-treatment cohorts into the sensitivity target table. |
 | `R/createCohortTableNew.R` | `createCohortTableNew()` | Creates (drop-and-recreate) the isolated sensitivity derived-cohort table. |
-| `R/runDrugExposureDiagnostics.R` | `runDrugExposureDiagnostics()` | Focused CohortDiagnostics run: drug exposure only, one concept + window, on the derived cohorts. |
 | `R/runCohortMethodAnalysis.R` | `runCohortMethodAnalysis()` | Comparative effectiveness (denosumab vs ZA): LASSO propensity scores, matching/weighting, Cox models. |
 | `R/runTreatmentPatternAnalysis.R` | `runTreatmentPatternAnalysis()` | Dosing-regimen (continuous-exposure) episodes by interval band, denosumab/ZA switching, time to first BPA. |
 | `R/runSensitivityAnalysis.R` | `runSensitivityAnalysis()` | Isolated sensitivity cohorts (own target + derived tables) with AA / other-BPA / no-any-BPA arms; reports counts to a `sensitivity/` folder. |
@@ -143,7 +142,12 @@ Supporting resources under `inst/`:
 - `inst/settings/IRsettings.csv` — target/outcome pairs for the core IR + TTE
   analyses.
 - `inst/settings/CharacterizationSettings.csv` — overrides of the core's
-  default FeatureExtraction temporal settings (the study's time windows).
+  default FeatureExtraction temporal settings (the study's time windows), used
+  by the `runDiagnostics` step over **all** cohorts (base + derived).
+- `inst/settings/DrugExposureSettings.csv` — `useDrugExposure = TRUE` only,
+  single −30..+365 day window; used by the `runDrugExposureDiagnostics` step,
+  which is the core `runCharacterizationAnalyses` restricted to the derived
+  cohorts with these settings (output in `drugExposureDiagnostics/`).
 
 ## Cohorts
 

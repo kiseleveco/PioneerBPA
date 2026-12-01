@@ -145,12 +145,14 @@ in \code{inst/settings/DerivedCohorts.csv} (core grammar) with
 \code{UEHCoreAnalytics::createDerivedCohorts}, appended into the base
 cohort table so all later single-table analyses see base + derived
 cohorts.
-\item \strong{runDiagnostics} - characterise base + derived cohorts with
-one \code{UEHCoreAnalytics::runCharacterizationAnalyses} call (study
+\item \strong{runDiagnostics} - characterise ALL cohorts (base + derived,
+\code{cohortIds = NULL}) with one
+\code{UEHCoreAnalytics::runCharacterizationAnalyses} call (study
 overrides in \code{inst/settings/CharacterizationSettings.csv}).
-\item \strong{runDrugExposureDiagnostics} - study-specific focused
- drug-exposure characterisation of the derived cohorts with
-\code{\link{runDrugExposureDiagnostics}}.
+\item \strong{runDrugExposureDiagnostics} - focused drug-exposure
+characterisation of the derived cohorts: the same core call with
+\code{settingsFile = "DrugExposureSettings.csv"} (\code{useDrugExposure = TRUE}
+only, single -30..+365 day window) and the non-covariate diagnostics off.
 \item \strong{runIRandTTEAnalysis} - incidence rates and time-to-event
 (Kaplan-Meier, optional Aalen-Johansen) for the safety outcomes in
 \code{inst/settings/IRsettings.csv} with
