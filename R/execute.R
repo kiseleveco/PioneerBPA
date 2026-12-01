@@ -28,12 +28,14 @@
 #'     \code{UEHCoreAnalytics::createDerivedCohorts}, appended into the base
 #'     cohort table so all later single-table analyses see base + derived
 #'     cohorts.
-#'   \item \strong{runDiagnostics} - characterise ALL cohorts (base + derived,
-#'     \code{cohortIds = NULL}) with one
-#'     \code{UEHCoreAnalytics::runCharacterizationAnalyses} call (study
-#'     overrides in \code{inst/settings/CharacterizationSettings.csv}).
+#'   \item \strong{runDiagnostics} - characterise ALL cohorts present in the
+#'     base cohort table (base + appended derived) with one
+#'     \code{UEHCoreAnalytics::runCharacterizationAnalyses} call
+#'     (\code{cohortIds = NULL}; study overrides in
+#'     \code{inst/settings/CharacterizationSettings.csv}).
 #'   \item \strong{runDrugExposureDiagnostics} - focused drug-exposure
-#'     characterisation of the derived cohorts: the same core call with
+#'     characterisation of the derived cohorts: the same core call over the
+#'     cohort table with the base cohorts excluded and
 #'     \code{settingsFile = "DrugExposureSettings.csv"} (\code{useDrugExposure =
 #'     TRUE} only, single -30..+365 day window) and the non-covariate
 #'     diagnostics off.
@@ -185,25 +187,19 @@ execute <- function(config,
   }
 
   # --------------------------------------------------------------------------
-  # 3. Characterize ALL cohorts - base + derived (core: one executeDiagnostics
-  #    call; cohortIds = NULL selects every cohort from CohortsToCreate.csv and
-  #    DerivedCohorts.csv; study overrides in CharacterizationSettings.csv).
-  #    derivedCohortsFile/derivedCohortTable are still passed: the derived ids
-  #    are NOT in CohortsToCreate.csv, so without the file the core would not
-  #    know them and would skip the 90xxx cohorts. appendDerivedCohorts = FALSE
-  #    because step 2 already appended them into the base cohort table.
-  #    Concept-based diagnostics are off: derived cohorts are pre-built in a
-  #    table and carry no Circe JSON (the core forces these off as well).
+  # 3. Characterize ALL cohorts in the base cohort table - base + appended
+  #    derived (core: one executeDiagnostics call; with cohortIds = NULL and no
+  #    derivedCohortsFile the core lists every cohort_definition_id present in
+  #    config$cohortTable; study overrides in CharacterizationSettings.csv).
+  #    Concept-based diagnostics are off: appended derived cohorts carry no
+  #    Circe JSON (the core forces these off as well).
   # --------------------------------------------------------------------------
   if (runDiagnostics) {
-    ParallelLogger::logInfo("Running characterization analyses (all cohorts)")
+    ParallelLogger::logInfo("Running characterization analyses (all cohorts in the cohort table)")
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                    = config,
       studyPackage              = packageName,
-      cohortIds                 = NULL,   # all base + derived cohorts
-      derivedCohortsFile        = "DerivedCohorts.csv",
-      derivedCohortTable        = derivedCohortTable,
-      appendDerivedCohorts      = FALSE,  # already appended in step 2
+      cohortIds                 = NULL,   # all ids in config$cohortTable (base + derived)
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,
@@ -213,23 +209,22 @@ execute <- function(config,
 
   # --------------------------------------------------------------------------
   # 4. Focused drug-exposure characterization of the derived cohorts (core:
-  #    same single executeDiagnostics call, but with the DrugExposure-only
-  #    settings file and the non-covariate diagnostics switched off)
+  #    same single executeDiagnostics call over the cohort table, minus the
+  #    base cohorts; DrugExposure-only settings file; non-covariate
+  #    diagnostics switched off)
   # --------------------------------------------------------------------------
   if (runDrugExposureDiagnostics) {
     ParallelLogger::logInfo("Running drug-exposure diagnostics (derived cohorts)")
-    derivedIds <- read.csv(
-      system.file("settings", "DerivedCohorts.csv", package = packageName),
+    baseIds <- read.csv(
+      system.file("settings", "CohortsToCreate.csv", package = packageName),
       stringsAsFactors = FALSE
     )$cohortId
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                        = config,
       studyPackage                  = packageName,
-      cohortIds                     = derivedIds,   # derived cohorts only
+      cohortIds                     = NULL,
+      excludeCohortIds              = baseIds,  # derived cohorts only
       settingsFile                  = "DrugExposureSettings.csv",  # useDrugExposure = TRUE only
-      derivedCohortsFile            = "DerivedCohorts.csv",
-      derivedCohortTable            = derivedCohortTable,
-      appendDerivedCohorts          = FALSE,  # already appended in step 2
       exportSubFolder               = "drugExposureDiagnostics",
       runTemporalCohortCharacterization = TRUE,
       runBreakdownIndexEvents       = FALSE,
