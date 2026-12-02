@@ -8,6 +8,11 @@ Semantics (base ids: 1768 metastatic prostate cancer, 1769 bone metastatic site,
 
 90100  Bone metastasis index: subjects in 1768 with a 1769 entry within -90..+30
        days of the 1768 start; cohort start = that bone-metastasis date.
+       NOTE: written as START(FIRST OF 1769;1769,-90,30) - a windowed single-id
+       START(1769,...) compiles to a correlated scalar subquery in the SELECT
+       list, which Redshift rejects ("This type of correlated subquery pattern
+       is not supported yet"); FIRST OF compiles to a CASE + WHERE predicate,
+       which Redshift supports. The duplicated id is intentional.
 90200  Any BPA: subjects in 90100 whose first-ever ZA/denosumab start
        (START(FIRST OF 1770;1771,-30,36500); ties -> ZA) falls within
        -30..+36500 days of the bone-metastasis date.
