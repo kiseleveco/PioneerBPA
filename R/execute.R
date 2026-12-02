@@ -50,30 +50,15 @@
 #'     \code{inst/settings/CohortMethodSettings.csv}).
 #'   \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
 #'     switching with \code{\link{runTreatmentPatternAnalysis}}.
-#'   \item \strong{runSensitivity} - isolated sensitivity cohorts (own target
-#'     + derived tables) with \code{\link{runSensitivityAnalysis}}.
+#'   \item \strong{runSensitivity} - isolated sensitivity derived cohorts (own
+#'     spec file + own derived table, main tables untouched) with
+#'     \code{\link{runSensitivityAnalysis}}.
 #' }
 #'
 #' @param config                 A config object created by
 #'   \code{UEHCoreAnalytics::createCoreConfig} (connection details, CDM /
 #'   vocabulary / cohort schemas, base cohort table, database id, output
 #'   folder, min cell count).
-#' @param targetMetastasis       \code{cohort_definition_id} of the metastatic
-#'   prostate cancer cohort (used by the sensitivity analysis).
-#' @param targetBones            \code{cohort_definition_id} of the bone
-#'   metastatic site cohort (sensitivity analysis).
-#' @param bpaZa                  \code{cohort_definition_id} of the zoledronic
-#'   acid (ZA) cohort.
-#' @param bpaDenosumab           \code{cohort_definition_id} of the denosumab
-#'   cohort.
-#' @param bpaAa                  \code{cohort_definition_id} of the alendronic
-#'   acid cohort (sensitivity analysis only; \code{NULL} skips it).
-#' @param bpaAll                 \code{cohort_definition_id} of the any-BPA
-#'   cohort (sensitivity analysis only).
-#' @param adt                    \code{cohort_definition_id} of the ADT cohort.
-#' @param arpi                   \code{cohort_definition_id} of the ARPI cohort.
-#' @param chemo                  \code{cohort_definition_id} of the
-#'   chemotherapy cohort.
 #' @param derivedCohortTable     Name of the derived cohort table. Default
 #'   \code{"cohortTableNew"}.
 #' @param databaseName           Human-readable database name (defaults to
@@ -95,7 +80,7 @@
 #' @param runTreatmentPatterns   Logical. Run the treatment-pattern / switch
 #'   analysis step.
 #' @param runSensitivity         Logical. Run the isolated sensitivity cohort
-#'   analysis (needs \code{bpaAa} and \code{bpaAll}). Default \code{FALSE}.
+#'   analysis. Default \code{FALSE}.
 #' @param incrementalCohorts     Logical. Passed to the core cohort generation
 #'   as \code{incremental}.
 #' @param includeCohortStats     Logical. Passed to the core cohort generation.
@@ -107,15 +92,6 @@
 #'
 #' @export
 execute <- function(config,
-                    targetMetastasis       = 1768,
-                    targetBones            = 1769,
-                    bpaZa                  = 1770,
-                    bpaDenosumab           = 1771,
-                    bpaAa                  = NULL,
-                    bpaAll                 = NULL,
-                    adt                    = 1772,
-                    arpi                   = 1773,
-                    chemo                  = 1774,
                     derivedCohortTable     = "cohortTableNew",
                     databaseName           = NULL,
                     databaseDescription    = NULL,
@@ -277,28 +253,15 @@ execute <- function(config,
   }
 
   # --------------------------------------------------------------------------
-  # 8. Sensitivity cohorts (study-specific; isolated: own target + derived
-  #    tables, own output folder)
+  # 8. Sensitivity cohorts (study-specific wrapper; isolated: own spec file +
+  #    own derived table via the core, main tables untouched, own output
+  #    folder)
   # --------------------------------------------------------------------------
   if (runSensitivity) {
     ParallelLogger::logInfo("Running sensitivity cohort analysis")
     runSensitivityAnalysis(
-      connectionDetails    = config$connectionDetails,
-      cohortDatabaseSchema = config$cohortDatabaseSchema,
-      cohortTable          = config$cohortTable,
-      targetMetastasis     = targetMetastasis,
-      targetBones          = targetBones,
-      bpaZa                = bpaZa,
-      bpaDenosumab         = bpaDenosumab,
-      bpaAa                = bpaAa,
-      bpaAll               = bpaAll,
-      adt                  = adt,
-      arpi                 = arpi,
-      chemo                = chemo,
-      databaseId           = config$databaseId,
-      outputFolder         = config$outputFolder,
-      minCellCount         = config$minCellCount,
-      packageName          = packageName
+      config      = config,
+      packageName = packageName
     )
   }
 

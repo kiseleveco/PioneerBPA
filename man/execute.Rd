@@ -6,15 +6,6 @@
 \usage{
 execute(
   config,
-  targetMetastasis = 1768,
-  targetBones = 1769,
-  bpaZa = 1770,
-  bpaDenosumab = 1771,
-  bpaAa = NULL,
-  bpaAll = NULL,
-  adt = 1772,
-  arpi = 1773,
-  chemo = 1774,
   derivedCohortTable = "cohortTableNew",
   databaseName = NULL,
   databaseDescription = NULL,
@@ -39,28 +30,6 @@ execute(
 \code{UEHCoreAnalytics::createCoreConfig} (connection details, CDM /
 vocabulary / cohort schemas, base cohort table, database id, output
 folder, min cell count).}
-
-\item{targetMetastasis}{\code{cohort_definition_id} of the metastatic
-prostate cancer cohort (used by the sensitivity analysis).}
-
-\item{targetBones}{\code{cohort_definition_id} of the bone metastatic site
-cohort (sensitivity analysis).}
-
-\item{bpaZa}{\code{cohort_definition_id} of the zoledronic acid (ZA) cohort.}
-
-\item{bpaDenosumab}{\code{cohort_definition_id} of the denosumab cohort.}
-
-\item{bpaAa}{\code{cohort_definition_id} of the alendronic acid cohort
-(sensitivity analysis only; \code{NULL} skips it).}
-
-\item{bpaAll}{\code{cohort_definition_id} of the any-BPA cohort
-(sensitivity analysis only).}
-
-\item{adt}{\code{cohort_definition_id} of the ADT cohort.}
-
-\item{arpi}{\code{cohort_definition_id} of the ARPI cohort.}
-
-\item{chemo}{\code{cohort_definition_id} of the chemotherapy cohort.}
 
 \item{derivedCohortTable}{Name of the derived cohort table. Default
 \code{"cohortTableNew"}.}
@@ -93,8 +62,8 @@ safety analysis step.}
 \item{runTreatmentPatterns}{Logical. Run the treatment-pattern / switch
 analysis step.}
 
-\item{runSensitivity}{Logical. Run the isolated sensitivity cohort analysis
-(needs \code{bpaAa} and \code{bpaAll}). Default \code{FALSE}.}
+\item{runSensitivity}{Logical. Run the isolated sensitivity cohort analysis.
+Default \code{FALSE}.}
 
 \item{incrementalCohorts}{Logical. Passed to the core cohort generation
 as \code{incremental}.}
@@ -143,7 +112,8 @@ vs zoledronic acid (90220) with \code{UEHCoreAnalytics::runComparativeEffectiven
 (analysis plan in \code{inst/settings/CohortMethodSettings.csv}).
 \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
 switching with \code{\link{runTreatmentPatternAnalysis}}.
-\item \strong{runSensitivity} - isolated sensitivity cohorts (own target
-+ derived tables) with \code{\link{runSensitivityAnalysis}}.
+\item \strong{runSensitivity} - isolated sensitivity derived cohorts (own spec
+file + own derived table, main tables untouched) with
+\code{\link{runSensitivityAnalysis}}.
 }
 }

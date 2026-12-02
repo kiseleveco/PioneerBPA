@@ -21,3 +21,20 @@ Semantics (base ids: 1768 metastatic prostate cancer, 1769 bone metastatic site,
        no-BPA rows keep the 90300 index (earliest systemic start).
 
 All derived cohorts end at the anchor cohort's end date (end = anchor).
+
+SENSITIVITY SET (DerivedCohortsSensitivity.csv, same grammar, built by
+UEHCoreAnalytics::createDerivedCohorts into its OWN table with appendToBase =
+FALSE - the main cohort/derived tables are never touched):
+
+90100  same bone-metastasis index as the main set.
+90200  any BPA incl. alendronic acid: START(FIRST OF 1770;1771;1823,-30,36500),
+       ties ZA > denosumab > AA (list order).
+90210/90220/90230  first-agent arms denosumab / ZA / AA via
+       FIRST(<id> OF 1770;1771;1823) - list order reproduces the old bpa_type
+       tie rules (ZA wins ties; denosumab needs deno < ZA and deno <= AA;
+       AA needs aa < ZA and aa < deno).
+90240  other BPA: has any-BPA (1822) within -30..+36500 of the bone date and
+       no ZA/denosumab/AA in that window: START(1822,-30,36500) + OUT(1770;1771;1823,-30,36500).
+90300  no ZA and no denosumab (AA NOT excluded here, as in the original),
+       with >=1 systemic treatment; start = earliest systemic (ties ADT > ARPI > chemo).
+90400  no BPA of any kind (OUT 1770;1771;1823;1822), with >=1 systemic treatment.

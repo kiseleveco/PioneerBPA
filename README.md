@@ -122,22 +122,24 @@ TTE) come from the pinned **UEHCoreAnalytics** core library; this package's
 | File | Function | Role |
 |------|----------|------|
 | `R/execute.R` | `execute()` | **Main entry point** — builds on a `UEHCoreAnalytics` config object and orchestrates core + study-specific steps. |
-| `R/createTargetTable.R` | `createTargetTable()` | Combines metastasis + bone + BPA-arm + systemic-treatment cohorts into the sensitivity target table. |
-| `R/createCohortTableNew.R` | `createCohortTableNew()` | Creates (drop-and-recreate) the isolated sensitivity derived-cohort table. |
 | `R/runTreatmentPatternAnalysis.R` | `runTreatmentPatternAnalysis()` | Dosing-regimen (continuous-exposure) episodes by interval band, denosumab/ZA switching, time to first BPA. |
-| `R/runSensitivityAnalysis.R` | `runSensitivityAnalysis()` | Isolated sensitivity cohorts (own target + derived tables) with AA / other-BPA / no-any-BPA arms; reports counts to a `sensitivity/` folder. |
+| `R/runSensitivityAnalysis.R` | `runSensitivityAnalysis()` | Isolated sensitivity derived cohorts via the core (`DerivedCohortsSensitivity.csv` into its own table, `appendToBase = FALSE`); reports counts to a `sensitivity/` folder. |
 
 Supporting resources under `inst/`:
 
 - `inst/cohorts/` — Circe cohort definitions (JSON).
 - `inst/sql/sql_server/` — ATLAS cohort SQL (ids 1768–1823) plus the
-  study-specific sensitivity and treatment-pattern scripts. Derived-cohort
-  SQL is gone: derived cohorts are declared, not coded.
+  study-specific treatment-pattern scripts. All derivation SQL is gone:
+  derived cohorts are declared, not coded.
 - `inst/settings/CohortsToCreate.csv` — base cohorts to generate (ids 1768–1823).
-- `inst/settings/DerivedCohorts.csv` — derived cohorts (ids 90100–90304) in the
-  UEHCoreAnalytics grammar (`cohortId, cohortName, anchorCohortId, start, end,
-  where`; see the core's `inst/doc/DerivedCohorts.md`), compiled by
+- `inst/settings/DerivedCohorts.csv` — main derived cohorts (ids 90100–90304) in
+  the UEHCoreAnalytics grammar (`cohortId, cohortName, anchorCohortId, start,
+  end, where`; see the core's `inst/doc/DerivedCohorts.md`), compiled by
   `UEHCoreAnalytics::createDerivedCohorts()`.
+- `inst/settings/DerivedCohortsSensitivity.csv` — the isolated sensitivity set
+  (90100/90200/90300/90400 + arms 90210/90220/90230/90240 with AA 1823 and
+  any-BPA 1822), same grammar, built into its own table with
+  `appendToBase = FALSE`.
 - `inst/settings/IRsettings.csv` — target/outcome pairs for the core IR + TTE
   analyses (also the outcome source for comparative effectiveness).
 - `inst/settings/CohortMethodSettings.csv` — comparative-effectiveness plan

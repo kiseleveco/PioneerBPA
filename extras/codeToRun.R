@@ -64,18 +64,10 @@ options(sqlRenderTempEmulationSchema = NULL)
 # ------------------------------------------------------------------------------
 # 3. Study-specific parameters that are NOT in CSVs
 # ------------------------------------------------------------------------------
-# Cohort definition ids (from inst/settings/CohortsToCreate.csv)
-targetMetastasis <- 1768
-targetBones      <- 1769
-bpaZa            <- 1770
-bpaDenosumab     <- 1771
-adt              <- 1772
-arpi             <- 1773
-chemo            <- 1774
-
-# Sensitivity arguments (alendronic acid / any-BPA cohorts)
-bpaAa  <- 1823
-bpaAll <- 1822
+# Cohort definition ids live in inst/settings/CohortsToCreate.csv, derived
+# cohorts in inst/settings/DerivedCohorts.csv and DerivedCohortsSensitivity.csv,
+# IR/TTE pairs in inst/settings/IRsettings.csv, and the comparative-effectiveness
+# plan in inst/settings/CohortMethodSettings.csv - edit those files, not this one.
 
 # Competing-risk (death) cohort id for the Aalen-Johansen analysis, if any:
 deathCohortId <- NULL   # e.g. deathCohortId <- 1802
@@ -101,22 +93,13 @@ runDrugExposureDiagnostics   <- FALSE
 runIRandTTEAnalysis          <- FALSE
 runComparativeEffectiveness  <- FALSE
 runTreatmentPatterns         <- FALSE
-runSensitivity               <- TRUE   # isolated sensitivity cohorts + counts (needs bpaAa / bpaAll)
+runSensitivity               <- TRUE   # isolated sensitivity derived cohorts + counts (DerivedCohortsSensitivity.csv)
 
 # ------------------------------------------------------------------------------
 # 5. Execute the study
 # ------------------------------------------------------------------------------
 PioneerBPA::execute(
   config                      = config,
-  targetMetastasis            = targetMetastasis,
-  targetBones                 = targetBones,
-  bpaZa                       = bpaZa,
-  bpaDenosumab                = bpaDenosumab,
-  bpaAa                       = bpaAa,
-  bpaAll                      = bpaAll,
-  adt                         = adt,
-  arpi                        = arpi,
-  chemo                       = chemo,
   derivedCohortTable          = "cohortTableNew",
   databaseName                = databaseName,
   databaseDescription         = databaseDescription,

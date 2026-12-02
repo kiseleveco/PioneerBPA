@@ -1,9 +1,9 @@
-cohortId,cohortName,cohortDescription
-90100,Bone metastasis index (sensitivity),Individuals with a non-missing bone-metastasis date falling within -90 to +30 days of the metastasis date. Cohort start is the bone-metastasis date; cohort end is taken from the metastasis cohort record.
-90200,Any bone-targeting agent (BPA) (sensitivity),"Individuals with a zoledronic acid (ZA) and/or denosumab and/or alendronate (AA) start. Cohort start is the earliest of the ZA/denosumab/AA start dates (same-day ties ZA > denosumab > AA); cohort end is taken from the metastasis cohort record."
-90300,No bone-targeting agent (BPA) (sensitivity),"Individuals with no ZA and no denosumab start, who received at least one of ADT, ARPI, or chemotherapy. Cohort start is the earliest of the ADT/ARPI/chemo start dates (same-day ties ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
-90400,No ANY bone-targeting agent (sensitivity),"Individuals from the bone-metastasis index with no BPA of any kind initiated on/after bone_date - 30 (no ZA, denosumab, AA, or other-BPA), who received at least one systemic treatment. Index is the earliest of the ADT/ARPI/chemo start dates (same-day ties ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
-90210,BPA: Denosumab (sensitivity),Individuals in the BPA population whose first bone-targeting agent is denosumab. Cohort start is the denosumab start date; cohort end is taken from the metastasis cohort record.
-90220,BPA: Zoledronic acid (ZA) (sensitivity),Individuals in the BPA population whose first bone-targeting agent is ZA. Cohort start is the ZA start date; cohort end is taken from the metastasis cohort record.
-90230,BPA: Alendronic acid (AA) (sensitivity),Individuals in the BPA population whose first bone-targeting agent is AA. Cohort start is the AA start date; cohort end is taken from the metastasis cohort record.
-90240,BPA: Other BPA (sensitivity),"Individuals in the BPA population whose first bone-targeting agent is not denosumab, not ZA and not AA. Cohort start is the BPA start date; cohort end is taken from the metastasis cohort record."
+cohortId,cohortName,anchorCohortId,start,end,where
+90100,Bone metastasis index (sensitivity),1768,"START(1769,-90,30)",anchor,"IN(1769,-90,30)"
+90200,Any bone-targeting agent (BPA) (sensitivity),90100,"START(FIRST OF 1770;1771;1823,-30,36500)",anchor,
+90210,BPA: Denosumab (sensitivity),90200,START(1771),anchor,FIRST(1771 OF 1770;1771;1823)
+90220,BPA: Zoledronic acid (ZA) (sensitivity),90200,START(1770),anchor,FIRST(1770 OF 1770;1771;1823)
+90230,BPA: Alendronic acid (AA) (sensitivity),90200,START(1823),anchor,FIRST(1823 OF 1770;1771;1823)
+90240,BPA: Other BPA (sensitivity),90100,"START(1822,-30,36500)",anchor,"OUT(1770;1771;1823,-30,36500)"
+90300,No bone-targeting agent (BPA) (sensitivity),90100,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"OUT(1770;1771,-30,36500) & IN(1772;1773;1774,-30,180)"
+90400,No ANY bone-targeting agent (sensitivity),90100,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"OUT(1770;1771;1823;1822,-30,36500) & IN(1772;1773;1774,-30,180)"

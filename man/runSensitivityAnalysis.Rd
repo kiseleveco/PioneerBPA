@@ -5,63 +5,47 @@
 \title{Run the isolated sensitivity cohort analysis}
 \usage{
 runSensitivityAnalysis(
-  connectionDetails,
-  cohortDatabaseSchema,
-  cohortTable,
-  targetTableSensitivity = "targetTableSensitivity",
-  cohortTableSensitivity = "cohortTableNewSensitivity",
-  targetMetastasis,
-  targetBones,
-  bpaZa,
-  bpaDenosumab,
-  bpaAa,
-  bpaAll,
-  adt,
-  arpi,
-  chemo,
-  databaseId,
-  outputFolder,
-  minCellCount = 5,
+  config,
+  sensitivityCohortTable = "cohortTableNewSensitivity",
+  sensitivityCohortsFile = "DerivedCohortsSensitivity.csv",
   packageName = "PioneerBPA"
 )
 }
 \arguments{
-\item{connectionDetails}{DatabaseConnector connection details object.}
+\item{config}{A config object created by
+\code{UEHCoreAnalytics::createCoreConfig}.}
 
-\item{cohortDatabaseSchema}{Schema holding the cohort and target tables.}
+\item{sensitivityCohortTable}{Name of the isolated sensitivity derived cohort
+table. Default \code{"cohortTableNewSensitivity"}.}
 
-\item{cohortTable}{Base cohort table with the generated cohorts (metastasis,
-bone, ZA, denosumab, AA, other-BPA, ADT, ARPI, chemo).}
+\item{sensitivityCohortsFile}{Name of the sensitivity derived-cohort CSV in
+\code{inst/settings/} of the study package. Default
+\code{"DerivedCohortsSensitivity.csv"}.}
 
-\item{targetTableSensitivity}{Name of the isolated sensitivity target table.}
-
-\item{cohortTableSensitivity}{Name of the isolated sensitivity derived cohort
-table.}
-
-\item{targetMetastasis, targetBones}{\code{cohort_definition_id}s of the
-metastasis and bone cohorts.}
-
-\item{bpaZa, bpaDenosumab, bpaAa, bpaAll}{\code{cohort_definition_id}s of the
-ZA, denosumab, AA, and other-BPA (broad) cohorts.}
-
-\item{adt, arpi, chemo}{\code{cohort_definition_id}s of the systemic treatment
-cohorts.}
-
-\item{databaseId}{Short site identifier used to label outputs.}
-
-\item{outputFolder}{Path where result files are written.}
-
-\item{minCellCount}{Minimum count to report. Default 5.}
-
-\item{packageName}{Name of the package holding the SQL/settings.}
+\item{packageName}{Name of this package.}
 }
 \description{
-Builds an independent, fully isolated set of sensitivity derived cohorts and
-reports their counts. It assembles its own sensitivity target table (with the
-four BPA arms ZA / denosumab / AA / other-BPA), stages it with
-\code{cohort_src_sensitivity.sql}, writes the sensitivity cohorts (90100, 90200,
-90300, 90400, 90210, 90220, 90230, 90240; read from
-\code{inst/settings/DerivedCohortsSensitivity.csv}) to their own derived table,
-and writes the counts to \code{outputFolder/sensitivity/sensitivityCohortCounts.csv}.
-The main target and derived cohort tables are never touched.
+Builds an \strong{independent} set of derived cohorts declared in
+\code{inst/settings/DerivedCohortsSensitivity.csv} (core grammar) via
+\code{UEHCoreAnalytics::createDerivedCohorts()} into its \strong{own} derived
+cohort table (\code{sensitivityCohortTable}), with \code{appendToBase = FALSE}:
+the main cohort table and the main derived cohort table are never touched.
+}
+\details{
+The sensitivity cohort set (base ids: 1768 metastasis, 1769 bone site, 1770 ZA,
+1771 denosumab, 1822 any BPA, 1823 AA, 1772 ADT, 1773 ARPI, 1774 chemo) is:
+\itemize{
+\item 90100 - bone-metastasis index
+\item 90200 - any BPA (ZA / denosumab / AA), earliest start wins, ties
+ZA > denosumab > AA
+\item 90210 / 90220 / 90230 / 90240 - first-agent arms: denosumab / ZA / AA /
+other BPA (any-BPA 1822 only, no ZA/denosumab/AA)
+\item 90300 - no ZA and no denosumab, with systemic treatment
+\item 90400 - no BPA of any kind (no ZA, denosumab, AA, or other-BPA), with
+systemic treatment
+}
+Only the cohort counts are reported, to
+\code{config$outputFolder/sensitivity/sensitivityCohortCounts.csv}; counts
+below \code{config$minCellCount} are suppressed with
+\code{UEHCoreAnalytics::suppressSmallCells}.
 }
