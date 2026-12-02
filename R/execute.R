@@ -119,7 +119,9 @@ execute <- function(config,
                     runAalenJohansen       = FALSE,
                     packageName            = "PioneerBPA") {
 
-  config <- UEHCoreAnalytics::validateCoreConfig(config)
+  # validateCoreConfig() returns invisible(TRUE), not the config - call it for
+  # its checks only, never assign its return value back to config
+  UEHCoreAnalytics::validateCoreConfig(config)
   if (is.null(databaseName))        databaseName        <- config$databaseId
   if (is.null(databaseDescription)) databaseDescription <- config$databaseId
 
