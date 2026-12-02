@@ -1,5 +1,8 @@
 parameter,value
 useDrugExposure,TRUE
+includedCovariateConceptIds,21604147
+addDescendantsToInclude,TRUE
+useDistinctIngredientCount,TRUE
 useDemographicsGender,FALSE
 useDemographicsAge,FALSE
 useDemographicsAgeGroup,FALSE

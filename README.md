@@ -158,9 +158,12 @@ Supporting resources under `inst/`:
   default FeatureExtraction temporal settings (the study's time windows), used
   by the `runDiagnostics` step over **all** cohorts (base + derived).
 - `inst/settings/DrugExposureSettings.csv` — `useDrugExposure = TRUE` only,
-  single −30..+365 day window; used by the `runDrugExposureDiagnostics` step,
-  which is the core `runCharacterizationAnalyses` restricted to the derived
-  cohorts with these settings (output in `drugExposureDiagnostics/`).
+  restricted to `includedCovariateConceptIds = 21604147` + descendants
+  (`addDescendantsToInclude = TRUE`), single −30..+365 day window; used by the
+  `runDrugExposureDiagnostics` step, which is the core
+  `runCharacterizationAnalyses` restricted to the derived cohorts with these
+  settings (output in `drugExposureDiagnostics/`). Add more drug concepts as
+  repeated `includedCovariateConceptIds` rows.
 
 ## Cohorts
 
