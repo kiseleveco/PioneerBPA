@@ -123,7 +123,11 @@ TTE) come from the pinned **UEHCoreAnalytics** core library; this package's
 |------|----------|------|
 | `R/execute.R` | `execute()` | **Main entry point** — builds on a `UEHCoreAnalytics` config object and orchestrates core + study-specific steps. |
 | `R/runTreatmentPatternAnalysis.R` | `runTreatmentPatternAnalysis()` | Dosing-regimen (continuous-exposure) episodes by interval band, denosumab/ZA switching, time to first BPA. |
-| `R/runSensitivityAnalysis.R` | `runSensitivityAnalysis()` | Isolated sensitivity derived cohorts via the core (`DerivedCohortsSensitivity.csv` into its own table, `appendToBase = FALSE`); reports counts to a `sensitivity/` folder. |
+
+The sensitivity step needs no package function at all: `execute()` calls
+`UEHCoreAnalytics::createDerivedCohorts` directly with
+`DerivedCohortsSensitivity.csv` into its own table (`appendToBase = FALSE`)
+and reports the counts to a `sensitivity/` folder.
 
 Supporting resources under `inst/`:
 

@@ -7,6 +7,8 @@
 execute(
   config,
   derivedCohortTable = "cohortTableNew",
+  sensitivityCohortTable = "cohortTableNewSensitivity",
+  sensitivityCohortsFile = "DerivedCohortsSensitivity.csv",
   databaseName = NULL,
   databaseDescription = NULL,
   deathCohortId = NULL,
@@ -33,6 +35,12 @@ folder, min cell count).}
 
 \item{derivedCohortTable}{Name of the derived cohort table. Default
 \code{"cohortTableNew"}.}
+
+\item{sensitivityCohortTable}{Name of the isolated sensitivity derived cohort
+table. Default \code{"cohortTableNewSensitivity"}.}
+
+\item{sensitivityCohortsFile}{Name of the sensitivity derived-cohort CSV in
+\code{inst/settings/}. Default \code{"DerivedCohortsSensitivity.csv"}.}
 
 \item{databaseName}{Human-readable database name (defaults to
 \code{config$databaseId}).}
@@ -112,8 +120,10 @@ vs zoledronic acid (90220) with \code{UEHCoreAnalytics::runComparativeEffectiven
 (analysis plan in \code{inst/settings/CohortMethodSettings.csv}).
 \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
 switching with \code{\link{runTreatmentPatternAnalysis}}.
-\item \strong{runSensitivity} - isolated sensitivity derived cohorts (own spec
-file + own derived table, main tables untouched) with
-\code{\link{runSensitivityAnalysis}}.
+\item \strong{runSensitivity} - isolated sensitivity derived cohorts via
+\code{UEHCoreAnalytics::createDerivedCohorts} with \code{derivedCohortsFile =
+sensitivityCohortsFile} and \code{derivedCohortTable = sensitivityCohortTable},
+\code{appendToBase = FALSE} (main tables untouched); cohort counts are
+reported to \code{sensitivity/sensitivityCohortCounts.csv}.
 }
 }

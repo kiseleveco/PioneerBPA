@@ -50,9 +50,12 @@
 #'     \code{inst/settings/CohortMethodSettings.csv}).
 #'   \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
 #'     switching with \code{\link{runTreatmentPatternAnalysis}}.
-#'   \item \strong{runSensitivity} - isolated sensitivity derived cohorts (own
-#'     spec file + own derived table, main tables untouched) with
-#'     \code{\link{runSensitivityAnalysis}}.
+#'   \item \strong{runSensitivity} - isolated sensitivity derived cohorts via
+#'     \code{UEHCoreAnalytics::createDerivedCohorts} with
+#'     \code{derivedCohortsFile = sensitivityCohortsFile} and
+#'     \code{derivedCohortTable = sensitivityCohortTable},
+#'     \code{appendToBase = FALSE} (main tables untouched); cohort counts are
+#'     reported to \code{sensitivity/sensitivityCohortCounts.csv}.
 #' }
 #'
 #' @param config                 A config object created by
@@ -61,6 +64,10 @@
 #'   folder, min cell count).
 #' @param derivedCohortTable     Name of the derived cohort table. Default
 #'   \code{"cohortTableNew"}.
+#' @param sensitivityCohortTable Name of the isolated sensitivity derived
+#'   cohort table. Default \code{"cohortTableNewSensitivity"}.
+#' @param sensitivityCohortsFile Name of the sensitivity derived-cohort CSV in
+#'   \code{inst/settings/}. Default \code{"DerivedCohortsSensitivity.csv"}.
 #' @param databaseName           Human-readable database name (defaults to
 #'   \code{config$databaseId}).
 #' @param databaseDescription    Longer database description (defaults to
@@ -93,6 +100,8 @@
 #' @export
 execute <- function(config,
                     derivedCohortTable     = "cohortTableNew",
+                    sensitivityCohortTable = "cohortTableNewSensitivity",
+                    sensitivityCohortsFile = "DerivedCohortsSensitivity.csv",
                     databaseName           = NULL,
                     databaseDescription    = NULL,
                     deathCohortId          = NULL,
@@ -253,15 +262,41 @@ execute <- function(config,
   }
 
   # --------------------------------------------------------------------------
-  # 8. Sensitivity cohorts (study-specific wrapper; isolated: own spec file +
-  #    own derived table via the core, main tables untouched, own output
-  #    folder)
+  # 8. Sensitivity cohorts (core: isolated spec file + isolated derived
+  #    table, appendToBase = FALSE so the main tables are never touched;
+  #    counts reported to sensitivity/sensitivityCohortCounts.csv)
   # --------------------------------------------------------------------------
   if (runSensitivity) {
     ParallelLogger::logInfo("Running sensitivity cohort analysis")
-    runSensitivityAnalysis(
-      config      = config,
-      packageName = packageName
+    counts <- UEHCoreAnalytics::createDerivedCohorts(
+      config             = config,
+      studyPackage       = packageName,
+      derivedCohortTable = sensitivityCohortTable,
+      derivedCohortsFile = sensitivityCohortsFile,
+      appendToBase       = FALSE
+    )
+    spec <- read.csv(
+      system.file("settings", sensitivityCohortsFile, package = packageName),
+      stringsAsFactors = FALSE
+    )
+    sensFolder <- file.path(config$outputFolder, "sensitivity")
+    if (!dir.exists(sensFolder)) {
+      dir.create(sensFolder, recursive = TRUE)
+    }
+    report <- merge(
+      data.frame(cohortId = as.double(spec$cohortId),
+                 cohortName = spec$cohortName, stringsAsFactors = FALSE),
+      counts, by = "cohortId", all.x = TRUE
+    )
+    report$databaseId <- config$databaseId
+    report <- UEHCoreAnalytics::suppressSmallCells(
+      report,
+      intersect(c("cohortEntries", "cohortSubjects"), names(report)),
+      config$minCellCount
+    )
+    report <- report[order(report$cohortId), ]
+    readr::write_excel_csv(
+      report, file.path(sensFolder, "sensitivityCohortCounts.csv"), na = ""
     )
   }
 
