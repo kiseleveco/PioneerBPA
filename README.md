@@ -142,7 +142,10 @@ Supporting resources under `inst/`:
   analyses (also the outcome source for comparative effectiveness).
 - `inst/settings/CohortMethodSettings.csv` — comparative-effectiveness plan
   for the core `runComparativeEffectiveness()` (arms 90210 vs 90220, PS
-  method, risk window, thresholds, `excludedConceptsFile`).
+  method, risk window, thresholds, `excludedConceptsFile`). Every parameter is
+  written out explicitly (no hidden core defaults), so the analysis is fully
+  reproducible from this one file; see the core's
+  `inst/doc/ComparativeEffectiveness.md` for the parameter reference.
 - `inst/settings/conceptsToExclude.csv` — RxNorm ingredient concept ids excluded
   from the propensity model (read via `excludedConceptsFile`).
 - `inst/settings/CharacterizationSettings.csv` — overrides of the core's

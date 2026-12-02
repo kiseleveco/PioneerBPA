@@ -1,15 +1,30 @@
 parameter,value
 targetId,90210
 comparatorId,90220
+outcomeIds,1775
+outcomeIds,1776
+outcomeIds,1777
+outcomeIds,1778
+outcomeIds,1779
+outcomeIds,1810
+outcomeIds,1812
+outcomeIds,1813
 psMethod,matching
 riskWindowStart,1
 riskWindowEnd,1095
+minDaysAtRisk,1
 minCohortSize,100
 minOutcomeEvents,10
+equipoiseBound,0.25
+aucBound,0.8
+correlationThreshold,0.9
+maxCorrelationCovariates,5000
 forceIfNotComparable,TRUE
 excludedConceptsFile,conceptsToExclude.csv
 washoutPeriod,365
 firstExposureOnly,TRUE
 restrictToCommonPeriod,TRUE
+removeDuplicateSubjects,keep first
 caliper,0.2
+caliperScale,standardized logit
 maxRatio,1
