@@ -45,7 +45,9 @@
 #'     \code{UEHCoreAnalytics::runIncidenceRates} and
 #'     \code{UEHCoreAnalytics::runTimeToEvent}.
 #'   \item \strong{runComparativeEffectiveness} - compare denosumab (90210)
-#'     vs zoledronic acid (90220) with \code{\link{runCohortMethodAnalysis}}.
+#'     vs zoledronic acid (90220) with
+#'     \code{UEHCoreAnalytics::runComparativeEffectiveness} (analysis plan in
+#'     \code{inst/settings/CohortMethodSettings.csv}).
 #'   \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
 #'     switching with \code{\link{runTreatmentPatternAnalysis}}.
 #'   \item \strong{runSensitivity} - isolated sensitivity cohorts (own target
@@ -89,7 +91,7 @@
 #' @param runIRandTTEAnalysis    Logical. Run the incidence-rate /
 #'   time-to-event safety analysis step.
 #' @param runComparativeEffectiveness Logical. Run the comparative-effectiveness
-#'   (CohortMethod) step.
+#'   (core CohortMethod) step.
 #' @param runTreatmentPatterns   Logical. Run the treatment-pattern / switch
 #'   analysis step.
 #' @param runSensitivity         Logical. Run the isolated sensitivity cohort
@@ -101,18 +103,6 @@
 #'   of \code{c("sex", "ageGroup", "charlson", "comorbidity")} (core).
 #' @param runAalenJohansen       Logical. Add Aalen-Johansen CIFs with
 #'   \code{deathCohortId} as competing risk to the TTE analysis (core).
-#' @param psMethod               Propensity-score adjustment for the
-#'   comparative-effectiveness step: \code{"matching"} (default) or
-#'   \code{"weighting"}.
-#' @param excludedCovariateConceptIds Concept ids of the denosumab and
-#'   zoledronic acid ingredients (and descendants) to exclude from the
-#'   propensity-model covariates.
-#' @param cmRiskWindowStart,cmRiskWindowEnd Time-at-risk window (days) for the
-#'   comparative-effectiveness Cox models. Defaults \code{1} and \code{1095}.
-#' @param cmMinCohortSize        Minimum subjects per arm for the comparative
-#'   analysis. Default 100.
-#' @param cmMinOutcomeEvents     Minimum events per arm to fit a Cox model.
-#'   Default 10.
 #' @param packageName            Name of this package.
 #'
 #' @export
@@ -142,12 +132,6 @@ execute <- function(config,
                     includeCohortStats     = TRUE,
                     stratifyBy             = NULL,
                     runAalenJohansen       = FALSE,
-                    psMethod               = c("matching", "weighting"),
-                    excludedCovariateConceptIds = c(),
-                    cmRiskWindowStart      = 1,
-                    cmRiskWindowEnd        = 1095,
-                    cmMinCohortSize        = 100,
-                    cmMinOutcomeEvents     = 10,
                     packageName            = "PioneerBPA") {
 
   config <- UEHCoreAnalytics::validateCoreConfig(config)
@@ -261,26 +245,15 @@ execute <- function(config,
 
   # --------------------------------------------------------------------------
   # 6. Comparative effectiveness: denosumab (90210) vs zoledronic acid (90220)
-  #    (study-specific CohortMethod analysis; the two arms co-reside in the
+  #    (core CohortMethod analysis; the analysis plan lives in
+  #    inst/settings/CohortMethodSettings.csv; the two arms co-reside in the
   #    base cohort table after step 2)
   # --------------------------------------------------------------------------
   if (runComparativeEffectiveness) {
     ParallelLogger::logInfo("Running comparative effectiveness analysis")
-    runCohortMethodAnalysis(
-      connectionDetails           = config$connectionDetails,
-      cdmDatabaseSchema           = config$cdmDatabaseSchema,
-      cohortDatabaseSchema        = config$cohortDatabaseSchema,
-      cohortTable                 = config$cohortTable,
-      excludedCovariateConceptIds = excludedCovariateConceptIds,
-      psMethod                    = psMethod,
-      riskWindowStart             = cmRiskWindowStart,
-      riskWindowEnd               = cmRiskWindowEnd,
-      minCohortSize               = cmMinCohortSize,
-      minOutcomeEvents            = cmMinOutcomeEvents,
-      databaseId                  = config$databaseId,
-      minCellCount                = config$minCellCount,
-      outputFolder                = config$outputFolder,
-      packageName                 = packageName
+    UEHCoreAnalytics::runComparativeEffectiveness(
+      config       = config,
+      studyPackage = packageName
     )
   }
 

@@ -124,7 +124,6 @@ TTE) come from the pinned **UEHCoreAnalytics** core library; this package's
 | `R/execute.R` | `execute()` | **Main entry point** — builds on a `UEHCoreAnalytics` config object and orchestrates core + study-specific steps. |
 | `R/createTargetTable.R` | `createTargetTable()` | Combines metastasis + bone + BPA-arm + systemic-treatment cohorts into the sensitivity target table. |
 | `R/createCohortTableNew.R` | `createCohortTableNew()` | Creates (drop-and-recreate) the isolated sensitivity derived-cohort table. |
-| `R/runCohortMethodAnalysis.R` | `runCohortMethodAnalysis()` | Comparative effectiveness (denosumab vs ZA): LASSO propensity scores, matching/weighting, Cox models. |
 | `R/runTreatmentPatternAnalysis.R` | `runTreatmentPatternAnalysis()` | Dosing-regimen (continuous-exposure) episodes by interval band, denosumab/ZA switching, time to first BPA. |
 | `R/runSensitivityAnalysis.R` | `runSensitivityAnalysis()` | Isolated sensitivity cohorts (own target + derived tables) with AA / other-BPA / no-any-BPA arms; reports counts to a `sensitivity/` folder. |
 
@@ -140,7 +139,12 @@ Supporting resources under `inst/`:
   where`; see the core's `inst/doc/DerivedCohorts.md`), compiled by
   `UEHCoreAnalytics::createDerivedCohorts()`.
 - `inst/settings/IRsettings.csv` — target/outcome pairs for the core IR + TTE
-  analyses.
+  analyses (also the outcome source for comparative effectiveness).
+- `inst/settings/CohortMethodSettings.csv` — comparative-effectiveness plan
+  for the core `runComparativeEffectiveness()` (arms 90210 vs 90220, PS
+  method, risk window, thresholds, `excludedConceptsFile`).
+- `inst/settings/conceptsToExclude.csv` — RxNorm ingredient concept ids excluded
+  from the propensity model (read via `excludedConceptsFile`).
 - `inst/settings/CharacterizationSettings.csv` — overrides of the core's
   default FeatureExtraction temporal settings (the study's time windows), used
   by the `runDiagnostics` step over **all** cohorts (base + derived).
@@ -171,28 +175,31 @@ in build order; each anchors on a base cohort or an earlier derived row.
 
 ## Comparative effectiveness (denosumab vs ZA)
 
-`runCohortMethodAnalysis()` compares the two first-agent arms — denosumab
-(`90210`) vs zoledronic acid (`90220`) — with the OHDSI `CohortMethod`
-framework: LASSO-regularized propensity scores (`Cyclops`), propensity-score
-matching (default) or stabilized IPTW weighting, and Cox proportional-hazards
-models over a 3-year risk window for the outcomes in `IRsettings.csv`.
+`UEHCoreAnalytics::runComparativeEffectiveness()` (core) compares the two
+first-agent arms — denosumab (`90210`) vs zoledronic acid (`90220`) — with the
+OHDSI `CohortMethod` framework: LASSO-regularized propensity scores (`Cyclops`),
+propensity-score matching (default) or stabilized IPTW weighting, and Cox
+proportional-hazards models over a 3-year risk window for the outcomes in
+`IRsettings.csv`. The whole analysis plan lives in
+`inst/settings/CohortMethodSettings.csv` (see the core's
+`inst/doc/ComparativeEffectiveness.md` for all parameters); `targetId` /
+`comparatorId` / `outcomeIds` can also be passed as function arguments from
+`codeToRun.R` and override the CSV.
 
 Before any outcome model is fit it writes a **propensity-score plot** and a
 **comparability decision** (adequate sample size and overlap); if overlap is
 inadequate the outcome models are skipped unless `forceIfNotComparable = TRUE`.
-Redundant / highly correlated covariates, and any propensity-model fitting
-failure, are logged with the exact `excludedCovariateConceptIds` value to set so
-they can be excluded and the analysis re-run.
 
-**Required input:** `excludedCovariateConceptIds` must list the RxNorm
-**ingredient** concept ids for denosumab and zoledronic acid (not the cohort ids
-1770/1771); their descendants are excluded automatically. Leaving it empty logs
-a warning, because the exposure would otherwise leak into the propensity model.
+**Required input:** `inst/settings/conceptsToExclude.csv` (pointed to by the
+`excludedConceptsFile` setting) must list the RxNorm **ingredient** concept ids
+for denosumab and zoledronic acid (not the cohort ids 1770/1771); their
+descendants are excluded automatically. Leaving it empty logs a warning,
+because the exposure would otherwise leak into the propensity model.
 
-Outputs land in `<outputFolder>/comparativeEffectiveness/`: `ps_90210_vs_90220.png`,
-`psModelMetrics.csv`, `comparabilityDecision.csv`, `covariateBalance*.{csv,png}`,
-`correlatedCovariates.csv` (if any), and `outcomeModelResults.csv` (hazard
-ratios with 95% CIs).
+Outputs land in `<outputFolder>/comparativeEffectiveness/`:
+`ps_90210_vs_90220.png`, `psModelMetrics.csv`, `comparabilityDecision.csv`,
+`covariateBalance*.{csv,png}`, `correlatedCovariatePairs.csv` (if any), and
+`outcomeModelResults.csv` (hazard ratios with 95% CIs).
 
 ## Treatment patterns (dosing regimens & switching)
 

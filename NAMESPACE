@@ -3,6 +3,5 @@
 export(createCohortTableNew)
 export(createTargetTable)
 export(execute)
-export(runCohortMethodAnalysis)
 export(runSensitivityAnalysis)
 export(runTreatmentPatternAnalysis)

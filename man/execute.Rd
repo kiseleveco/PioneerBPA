@@ -31,12 +31,6 @@ execute(
   includeCohortStats = TRUE,
   stratifyBy = NULL,
   runAalenJohansen = FALSE,
-  psMethod = c("matching", "weighting"),
-  excludedCovariateConceptIds = c(),
-  cmRiskWindowStart = 1,
-  cmRiskWindowEnd = 1095,
-  cmMinCohortSize = 100,
-  cmMinOutcomeEvents = 10,
   packageName = "PioneerBPA"
 )
 }
@@ -113,21 +107,6 @@ as \code{incremental}.}
 \item{runAalenJohansen}{Logical. Add Aalen-Johansen CIFs with
 \code{deathCohortId} as competing risk to the TTE analysis (core).}
 
-\item{psMethod}{Propensity-score adjustment for the comparative-effectiveness
-step: \code{"matching"} (default) or \code{"weighting"}.}
-
-\item{excludedCovariateConceptIds}{Concept ids of the denosumab and zoledronic
-acid ingredients (and descendants) to exclude from the propensity-model
-covariates.}
-
-\item{cmRiskWindowStart, cmRiskWindowEnd}{Time-at-risk window (days) for the
-comparative-effectiveness Cox models. Defaults \code{1} and \code{1095}.}
-
-\item{cmMinCohortSize}{Minimum subjects per arm for the comparative analysis.
-Default 100.}
-
-\item{cmMinOutcomeEvents}{Minimum events per arm to fit a Cox model. Default 10.}
-
 \item{packageName}{Name of this package.}
 }
 \description{
@@ -160,7 +139,8 @@ table with the base cohorts excluded and \code{settingsFile =
 \code{UEHCoreAnalytics::runIncidenceRates} and
 \code{UEHCoreAnalytics::runTimeToEvent}.
 \item \strong{runComparativeEffectiveness} - compare denosumab (90210)
-vs zoledronic acid (90220) with \code{\link{runCohortMethodAnalysis}}.
+vs zoledronic acid (90220) with \code{UEHCoreAnalytics::runComparativeEffectiveness}
+(analysis plan in \code{inst/settings/CohortMethodSettings.csv}).
 \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
 switching with \code{\link{runTreatmentPatternAnalysis}}.
 \item \strong{runSensitivity} - isolated sensitivity cohorts (own target

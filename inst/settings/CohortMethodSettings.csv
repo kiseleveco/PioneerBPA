@@ -1,0 +1,15 @@
+parameter,value
+targetId,90210
+comparatorId,90220
+psMethod,matching
+riskWindowStart,1
+riskWindowEnd,1095
+minCohortSize,100
+minOutcomeEvents,10
+forceIfNotComparable,TRUE
+excludedConceptsFile,conceptsToExclude.csv
+washoutPeriod,365
+firstExposureOnly,TRUE
+restrictToCommonPeriod,TRUE
+caliper,0.2
+maxRatio,1

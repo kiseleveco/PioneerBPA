@@ -84,16 +84,12 @@ deathCohortId <- NULL   # e.g. deathCohortId <- 1802
 stratifyBy <- NULL
 runAalenJohansen <- FALSE
 
-## Comparative effectiveness (denosumab vs ZA) options
-## RxNorm INGREDIENT concept ids for denosumab and zoledronic acid (and their
-## descendants are excluded automatically). These MUST be filled in, otherwise
-## the exposure leaks into the propensity model and invalidates it.
-excludedCovariateConceptIds <- read.csv(
-  system.file("settings", "conceptsToExclude.csv", package = "PioneerBPA"),
-  header = FALSE
-)$V1
-
-psMethod <- "matching"   # or "weighting" (stabilized IPTW)
+## Comparative effectiveness (denosumab 90210 vs ZA 90220) is configured in
+## inst/settings/CohortMethodSettings.csv (arms, psMethod matching/weighting,
+## risk window, thresholds, excludedConceptsFile = conceptsToExclude.csv with
+## the RxNorm INGREDIENT concept ids of denosumab and zoledronic acid - their
+## descendants are excluded automatically; without them the exposure leaks
+## into the propensity model). Edit that CSV, not this file.
 
 # ------------------------------------------------------------------------------
 # 4. Run options
@@ -134,7 +130,5 @@ PioneerBPA::execute(
   runTreatmentPatterns        = runTreatmentPatterns,
   runSensitivity              = runSensitivity,
   stratifyBy                  = stratifyBy,
-  runAalenJohansen            = runAalenJohansen,
-  psMethod                    = psMethod,
-  excludedCovariateConceptIds = excludedCovariateConceptIds
+  runAalenJohansen            = runAalenJohansen
 )
