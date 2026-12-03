@@ -30,6 +30,6 @@ Suggests:
     OhdsiShinyModules,
     roxygen2
 Remotes:
-    kiseleveco/UEHCoreAnalytics@d71c3dbf67fe1b72b12885304d222ee4d7556f13,
+    kiseleveco/UEHCoreAnalytics@HEAD,
     OHDSI/OhdsiSharing@6fada2156ac78bfcd6ccea8ec4d6972e3bafa24f
 Config/roxygen2/version: 8.1.0

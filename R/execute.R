@@ -165,12 +165,19 @@ execute <- function(config,
   #    Concept-based diagnostics are off: appended derived cohorts carry no
   #    Circe JSON (the core forces these off as well).
   # --------------------------------------------------------------------------
+  cohortIds <- read.csv(
+    system.file("settings", "DerivedCohorts.csv", package = packageName)
+  )$cohortId
+  cohortIds <- c(cohortIds, 1768, 1769)
+
   if (runDiagnostics) {
     ParallelLogger::logInfo("Running characterization analyses (all cohorts in the cohort table)")
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                    = config,
       studyPackage              = packageName,
-      cohortIds                 = NULL,   # all ids in config$cohortTable (base + derived)
+      cohortIds                 = cohortIds,
+      derivedCohortsFile        = "DerivedCohorts.csv",
+      derivedCohortTable        = derivedCohortTable,
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,

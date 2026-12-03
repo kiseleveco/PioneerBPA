@@ -28,7 +28,7 @@ library(PioneerBPA)
 # ------------------------------------------------------------------------------
 # 1. Site-specific database connection  (edit these for every site)
 # ------------------------------------------------------------------------------
-source("../credentials.r")
+source("../../credentials.r")
 
 JDBC <- "/home/a_kiselev/Jdbc"
 connectionDetails <- DatabaseConnector::createConnectionDetails(
@@ -51,7 +51,7 @@ config <- UEHCoreAnalytics::createCoreConfig(
   cohortTable              = "cohortBPA",
   databaseId               = "MarketScan_combined_2026",                 # short identifier, no spaces
   outputFolder             = file.path("/home/a_kiselev/output",
-                                       "MarketScan_combined_2026_BPA_v0.1"),
+                                       "MarketScan_combined_2026_BPA_refactored"),
   minCellCount             = 5
 )
 
@@ -86,13 +86,13 @@ runAalenJohansen <- FALSE
 # ------------------------------------------------------------------------------
 # 4. Run options
 # ------------------------------------------------------------------------------
-generateCohorts              <- FALSE
+generateCohorts              <- TRUE
 createDerivedCohorts         <- TRUE
-runDiagnostics               <- FALSE
-runDrugExposureDiagnostics   <- FALSE
-runIRandTTEAnalysis          <- FALSE
-runComparativeEffectiveness  <- FALSE
-runTreatmentPatterns         <- FALSE
+runDiagnostics               <- TRUE
+runDrugExposureDiagnostics   <- TRUE
+runIRandTTEAnalysis          <- TRUE
+runComparativeEffectiveness  <- TRUE
+runTreatmentPatterns         <- TRUE
 runSensitivity               <- TRUE   # isolated sensitivity derived cohorts + counts (DerivedCohortsSensitivity.csv)
 
 # ------------------------------------------------------------------------------
