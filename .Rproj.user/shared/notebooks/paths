@@ -1,3 +1,4 @@
+/home/a_kiselev/PioneerBPA-ueh-refactor/PioneerBPA/errorReportSql.txt="8984379F"
 /home/a_kiselev/PioneerBPA/DESCRIPTION="7FF3A097"
 /home/a_kiselev/PioneerBPA/R/appendDerivedCohorts.R="0A840E0C"
 /home/a_kiselev/PioneerBPA/R/createCohortTableNew.R="11FA5A83"
@@ -57,6 +58,8 @@
 /home/a_kiselev/output/MarketScan_BPA/diagnostics/cohort_count.csv="4BF9604B"
 /home/a_kiselev/output/MarketScan_BPA/drugExposureDiagnostics/cohort_count.csv="5F7774A2"
 /home/a_kiselev/output/MarketScan_BPA/drugExposureDiagnostics/temporal_covariate_value.csv="DC4575C3"
+/home/a_kiselev/output/MarketScan_combined_2026_BPA_refactored/CohortCounts.csv="69F2BAE6"
+/home/a_kiselev/output/MarketScan_combined_2026_BPA_v0.2/CohortCounts.csv="36758C0D"
 /home/a_kiselev/output/MarketScan_merged_BPA/CohortCounts.csv="7D10C279"
 /home/a_kiselev/output/MarketScan_merged_BPA/treatmentPatterns/treatmentPatternRegimens.csv="A6A39ECD"
 /home/a_kiselev/output/MarketScan_merged_BPA/treatmentPatterns/treatmentSwitch.csv="18F64629"
