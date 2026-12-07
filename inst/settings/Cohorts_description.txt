@@ -13,9 +13,17 @@ Semantics (base ids: 1768 metastatic prostate cancer, 1769 bone metastatic site,
        list, which Redshift rejects ("This type of correlated subquery pattern
        is not supported yet"); FIRST OF compiles to a CASE + WHERE predicate,
        which Redshift supports. The duplicated id is intentional.
-90200  Any BPA: subjects in 90100 whose first-ever ZA/denosumab start
-       (START(FIRST OF 1770;1771,-30,36500); ties -> ZA) falls within
-       -30..+36500 days of the bone-metastasis date.
+90200  BPA new user: subjects in 90100 with NO ZA/denosumab entry before
+       bone_date - 30 (OUT(1770;1771,-73000,-31); -73000d ~ 200y = "ever";
+       window bounds are inclusive, so a dose exactly at -31 excludes, at -30
+       counts as start) and at least one ZA/denosumab entry within
+       -30..+36500 of the 90100 start (IN(1770;1771,-30,36500)); cohort start =
+       earliest in-window entry = the first-ever ZA/denosumab dose
+       (START(FIRST OF 1770;1771,-30,36500); ties -> ZA). Patients with any BPA
+       line before the window AND a later line inside it are prevalent and
+       EXCLUDED (window columns aggregate over all of a subject's rows).
+       NOTE: 90200 + 90300 no longer partition 90100 - prevalent users with
+       in-window doses fall into neither.
 90300  No BPA: subjects in 90100 with no ZA/denosumab entry on/after
        bone_date - 30 and at least one of ADT/ARPI/chemo within -30..+180;
        cohort start = earliest systemic start (ties ADT > ARPI > chemo).
@@ -32,8 +40,11 @@ UEHCoreAnalytics::createDerivedCohorts into its OWN table with appendToBase =
 FALSE - the main cohort/derived tables are never touched):
 
 90100  same bone-metastasis index as the main set.
-90200  any BPA incl. alendronic acid: START(FIRST OF 1770;1771;1823,-30,36500),
-       ties ZA > denosumab > AA (list order).
+90200  BPA new user incl. alendronic acid: no 1770/1771/1823 entry before the
+       window (OUT(1770;1771;1823,-73000,-31)) and >=1 entry within
+       -30..+36500 (IN(1770;1771;1823,-30,36500)); start =
+       START(FIRST OF 1770;1771;1823,-30,36500), ties ZA > denosumab > AA
+       (list order). Prevalent users (any pre-window line) are excluded.
 90210/90220/90230  first-agent arms denosumab / ZA / AA via
        FIRST(<id> OF 1770;1771;1823) - list order reproduces the old bpa_type
        tie rules (ZA wins ties; denosumab needs deno < ZA and deno <= AA;

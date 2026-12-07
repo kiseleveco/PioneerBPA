@@ -1,6 +1,6 @@
 cohortId,cohortName,anchorCohortId,start,end,where
 90100,Bone metastasis index (sensitivity),1768,"START(FIRST OF 1769;1769,-90,30)",anchor,"IN(1769,-90,30)"
-90200,Any bone-targeting agent (BPA) (sensitivity),90100,"START(FIRST OF 1770;1771;1823,-30,36500)",anchor,
+90200,BPA new user (any BPA start in window) (sensitivity),90100,"START(FIRST OF 1770;1771;1823,-30,36500)",anchor,"OUT(1770;1771;1823,-73000,-31) & IN(1770;1771;1823,-30,36500)"
 90210,BPA: Denosumab (sensitivity),90200,START(1771),anchor,FIRST(1771 OF 1770;1771;1823)
 90220,BPA: Zoledronic acid (ZA) (sensitivity),90200,START(1770),anchor,FIRST(1770 OF 1770;1771;1823)
 90230,BPA: Alendronic acid (AA) (sensitivity),90200,START(1823),anchor,FIRST(1823 OF 1770;1771;1823)
