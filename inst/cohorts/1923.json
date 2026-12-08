@@ -1551,105 +1551,6 @@
 			}
 		},
 		{
-			"name" : "No Hx of PCa or prostate dysplasia within 365 days to index",
-			"expression" : {
-				"Type" : "ALL",
-				"CriteriaList" : [
-					{
-						"Criteria" : {
-							"ConditionOccurrence" : {
-								"CodesetId" : 0,
-								"ConditionTypeExclude" : false
-							}
-						},
-						"StartWindow" : {
-							"Start" : {
-								"Days" : 365,
-								"Coeff" : -1
-							},
-							"End" : {
-								"Days" : 91,
-								"Coeff" : -1
-							},
-							"UseIndexEnd" : false,
-							"UseEventEnd" : false
-						},
-						"RestrictVisit" : false,
-						"IgnoreObservationPeriod" : false,
-						"Occurrence" : {
-							"Type" : 0,
-							"Count" : 0,
-							"IsDistinct" : false
-						}
-					}
-				],
-				"DemographicCriteriaList" : [],
-				"Groups" : [
-					{
-						"Type" : "ALL",
-						"CriteriaList" : [
-							{
-								"Criteria" : {
-									"Observation" : {
-										"CodesetId" : 6,
-										"ObservationTypeExclude" : false
-									}
-								},
-								"StartWindow" : {
-									"Start" : {
-										"Days" : 365,
-										"Coeff" : -1
-									},
-									"End" : {
-										"Days" : 91,
-										"Coeff" : -1
-									},
-									"UseIndexEnd" : false,
-									"UseEventEnd" : false
-								},
-								"RestrictVisit" : false,
-								"IgnoreObservationPeriod" : false,
-								"Occurrence" : {
-									"Type" : 0,
-									"Count" : 0,
-									"IsDistinct" : false
-								}
-							},
-							{
-								"Criteria" : {
-									"ConditionOccurrence" : {
-										"CodesetId" : 6,
-										"ConditionTypeExclude" : false
-									}
-								},
-								"StartWindow" : {
-									"Start" : {
-										"Days" : 365,
-										"Coeff" : -1
-									},
-									"End" : {
-										"Days" : 91,
-										"Coeff" : -1
-									},
-									"UseIndexEnd" : false,
-									"UseEventEnd" : false
-								},
-								"RestrictVisit" : false,
-								"IgnoreObservationPeriod" : false,
-								"Occurrence" : {
-									"Type" : 0,
-									"Count" : 0,
-									"IsDistinct" : false
-								}
-							}
-						],
-						"DemographicCriteriaList" : [],
-						"Groups" : []
-					}
-				]
-			}
-		},
-		{
 			"name" : "PCa",
 			"expression" : {
 				"Type" : "ALL",
@@ -1704,7 +1605,7 @@
 								"Coeff" : -1
 							},
 							"End" : {
-								"Days" : 90,
+								"Days" : 180,
 								"Coeff" : 1
 							},
 							"UseIndexEnd" : false,
@@ -1731,7 +1632,7 @@
 								"Coeff" : -1
 							},
 							"End" : {
-								"Days" : 90,
+								"Days" : 180,
 								"Coeff" : 1
 							},
 							"UseIndexEnd" : false,
@@ -1758,7 +1659,7 @@
 								"Coeff" : -1
 							},
 							"End" : {
-								"Days" : 90,
+								"Days" : 180,
 								"Coeff" : 1
 							},
 							"UseIndexEnd" : false,
@@ -1785,7 +1686,7 @@
 								"Coeff" : -1
 							},
 							"End" : {
-								"Days" : 90,
+								"Days" : 180,
 								"Coeff" : 1
 							},
 							"UseIndexEnd" : false,
@@ -1812,7 +1713,7 @@
 								"Coeff" : -1
 							},
 							"End" : {
-								"Days" : 90,
+								"Days" : 180,
 								"Coeff" : 1
 							},
 							"UseIndexEnd" : false,

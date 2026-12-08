@@ -209,7 +209,9 @@ execute <- function(config,
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                    = config,
       studyPackage              = packageName,
-      cohortIds                 = NULL,   # all ids in config$cohortTable (base + derived)
+      cohortIds                 = cohortIds,   # all ids in config$cohortTable (base + derived)
+      derivedCohortTable        = derivedCohortTable,
+      derivedCohortFile         = "DerivedCohorts.csv",
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,

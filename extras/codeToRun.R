@@ -87,7 +87,7 @@ runAalenJohansen <- FALSE
 # 4. Run options
 # ------------------------------------------------------------------------------
 generateCohorts              <- TRUE
-createDerivedCohorts         <- TRUE
+createDerivedCohorts         <- FALSE
 runDiagnostics               <- TRUE
 runPhenotypeOverlap          <- TRUE   # PhenotypeLibrary overlap covariates (inst/settings/PhenotypeCohorts.csv)
 runDrugExposureDiagnostics   <- TRUE
@@ -115,5 +115,7 @@ PioneerBPA::execute(
   runTreatmentPatterns        = runTreatmentPatterns,
   runSensitivity              = runSensitivity,
   stratifyBy                  = stratifyBy,
-  runAalenJohansen            = runAalenJohansen
+  runAalenJohansen            = runAalenJohansen,
+  incrementalCohorts          = TRUE
 )
+
