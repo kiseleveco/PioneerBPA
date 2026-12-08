@@ -1,7 +1,7 @@
 cohortId,cohortName,anchorCohortId,start,end,where
-90100,Bone metastasis index,1768,"START(FIRST OF 1769;1769,-90,30)",anchor,"IN(1769,-90,30)"
-90200,BPA new user (any BPA start in window),90100,"START(FIRST OF 1770;1771,-30,36500)",anchor,"OUT(1770;1771,-73000,-31) & IN(1770;1771,-30,36500)"
-90300,No bone-targeting agent (BPA),90100,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"OUT(1770;1771,-30,36500) & IN(1772;1773;1774,-30,180)"
+90100,Bone metastasis index,1923,"START(FIRST OF 1769;1769,-90,30)",anchor,"IN(1769,-90,30)"
+90200,BPA new user (any BPA start in window),90100,"START(FIRST OF 1770;1771,-30,36500)",anchor,"OUT(1770;1771,-36500,-31) & IN(1770;1771,-30,36500)"
+90300,No bone-targeting agent (BPA),90100,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"OUT(1770;1771,-30,36500)"
 90210,BPA: Denosumab,90200,START(1771),anchor,FIRST(1771 OF 1770;1771)
 90220,BPA: Zoledronic acid (ZA),90200,START(1770),anchor,FIRST(1770 OF 1770;1771)
 90211,Denosumab + ADT only,90210,START(1771),anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & OUT(1774,-30,180)"

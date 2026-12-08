@@ -201,7 +201,11 @@ execute <- function(config,
   #    Circe JSON (the core forces these off as well).
   # --------------------------------------------------------------------------
   if (runDiagnostics) {
-    ParallelLogger::logInfo("Running characterization analyses (all cohorts in the cohort table)")
+
+    cohortIds <- read.csv(
+    system.file("settings", "DerivedCohorts.csv", package = packageName))$cohortId
+    cohortIds <- c(cohortIds, 1923, 1769)
+    ParallelLogger::logInfo("Running characterization analyses ")
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                    = config,
       studyPackage              = packageName,
