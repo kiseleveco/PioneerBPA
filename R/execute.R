@@ -170,48 +170,41 @@ execute <- function(config,
   }
 
   # --------------------------------------------------------------------------
-  # Cohort ids of the runDiagnostics step: every cohort_definition_id
-  # currently in the base cohort table (base + appended derived), minus any
-  # PhenotypeLibrary overlap ids left over from an earlier overlap run. The
-  # phenotype-overlap step below reuses exactly this set, so the overlap
-  # cohorts themselves are never characterized.
+  # Cohort set of the runDiagnostics step: the derived cohorts declared in
+  # DerivedCohorts.csv plus the two anchor base cohorts (1923 metastatic
+  # prostate cancer, 1769 bone metastatic site) - NOT every id in
+  # CohortsToCreate.csv. The phenotype-overlap step below reuses exactly this
+  # set (the PhenotypeLibrary cohorts are added as covariates only, never
+  # characterized themselves).
   # --------------------------------------------------------------------------
   diagnosticsCohortIds <- NULL
   if (runDiagnostics || runPhenotypeOverlap) {
-    overlapIds <- read.csv(
-      system.file("settings", "PhenotypeCohorts.csv", package = packageName),
-      stringsAsFactors = FALSE
-    )$cohortId
-    connection <- DatabaseConnector::connect(config$connectionDetails)
-    diagnosticsCohortIds <- sort(unique(DatabaseConnector::querySql(
-      connection,
-      paste0("SELECT DISTINCT cohort_definition_id FROM ",
-             config$cohortDatabaseSchema, ".", config$cohortTable)
-    )$cohort_definition_id))
-    DatabaseConnector::disconnect(connection)
-    diagnosticsCohortIds <- setdiff(diagnosticsCohortIds, overlapIds)
+    diagnosticsCohortIds <- sort(unique(c(
+      read.csv(
+        system.file("settings", "DerivedCohorts.csv", package = packageName),
+        stringsAsFactors = FALSE
+      )$cohortId,
+      1923L, 1769L
+    )))
   }
 
   # --------------------------------------------------------------------------
-  # 3. Characterize ALL cohorts in the base cohort table - base + appended
-  #    derived (core: one executeDiagnostics call; with cohortIds = NULL and no
-  #    derivedCohortsFile the core lists every cohort_definition_id present in
-  #    config$cohortTable; study overrides in CharacterizationSettings.csv).
-  #    Concept-based diagnostics are off: appended derived cohorts carry no
-  #    Circe JSON (the core forces these off as well).
+  # 3. Characterize the derived cohorts + the two anchor base cohorts
+  #    (1923, 1769) - core: one executeDiagnostics call; derivedCohortsFile +
+  #    derivedCohortTable make the core recognize the 90xxx ids as derived
+  #    (placeholder definitions, idempotent re-append into config$cohortTable);
+  #    study overrides in CharacterizationSettings.csv. Concept-based
+  #    diagnostics are off: derived cohorts carry no Circe JSON (the core
+  #    forces these off as well).
   # --------------------------------------------------------------------------
   if (runDiagnostics) {
-
-    cohortIds <- read.csv(
-    system.file("settings", "DerivedCohorts.csv", package = packageName))$cohortId
-    cohortIds <- c(cohortIds, 1923, 1769)
-    ParallelLogger::logInfo("Running characterization analyses ")
+    ParallelLogger::logInfo("Running characterization analyses (derived cohorts + base 1923, 1769)")
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                    = config,
       studyPackage              = packageName,
-      cohortIds                 = cohortIds,   # all ids in config$cohortTable (base + derived)
+      cohortIds                 = diagnosticsCohortIds,  # derived 90xxx + base 1923, 1769
       derivedCohortTable        = derivedCohortTable,
-      derivedCohortsFile         = "DerivedCohorts.csv",
+      derivedCohortsFile        = "DerivedCohorts.csv",
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,
