@@ -211,7 +211,7 @@ execute <- function(config,
       studyPackage              = packageName,
       cohortIds                 = cohortIds,   # all ids in config$cohortTable (base + derived)
       derivedCohortTable        = derivedCohortTable,
-      derivedCohortFile         = "DerivedCohorts.csv",
+      derivedCohortsFile         = "DerivedCohorts.csv",
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,

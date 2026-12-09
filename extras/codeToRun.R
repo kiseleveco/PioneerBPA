@@ -86,7 +86,7 @@ runAalenJohansen <- FALSE
 # ------------------------------------------------------------------------------
 # 4. Run options
 # ------------------------------------------------------------------------------
-generateCohorts              <- TRUE
+generateCohorts              <- FALSE
 createDerivedCohorts         <- FALSE
 runDiagnostics               <- TRUE
 runPhenotypeOverlap          <- TRUE   # PhenotypeLibrary overlap covariates (inst/settings/PhenotypeCohorts.csv)
