@@ -236,6 +236,8 @@ execute <- function(config,
       overlapCohortPackage      = "PhenotypeLibrary",
       overlapCohortsFile        = "PhenotypeCohorts.csv",
       exportSubFolder           = "phenotypeOverlap",
+      derivedCohortTable        = derivedCohortTable,
+      derivedCohortsFile         = "DerivedCohorts.csv",
       runTemporalCohortCharacterization = TRUE,  # carries the analysis-973 overlap covariates
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
