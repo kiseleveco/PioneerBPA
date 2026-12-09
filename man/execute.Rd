@@ -15,7 +15,6 @@ execute(
   generateCohorts = TRUE,
   createDerivedCohorts = TRUE,
   runDiagnostics = TRUE,
-  runPhenotypeOverlap = TRUE,
   runDrugExposureDiagnostics = TRUE,
   runIRandTTEAnalysis = TRUE,
   runComparativeEffectiveness = TRUE,
@@ -57,12 +56,9 @@ used as the competing risk when \code{runAalenJohansen = TRUE}. Set in
 
 \item{createDerivedCohorts}{Logical. Run the derived cohort step.}
 
-\item{runDiagnostics}{Logical. Run the characterization step.}
-
-\item{runPhenotypeOverlap}{Logical. Run the phenotype-overlap
-characterization step (core
-\code{overlapCohortPackage = "PhenotypeLibrary"}, ids from
-\code{inst/settings/PhenotypeCohorts.csv}).}
+\item{runDiagnostics}{Logical. Run the characterization step
+(derived cohorts + base 1923/1769, including PhenotypeLibrary overlap
+covariates from \code{inst/settings/PhenotypeCohorts.csv}).}
 
 \item{runDrugExposureDiagnostics}{Logical. Run the focused drug-exposure
 characterization step.}
@@ -107,17 +103,15 @@ in \code{inst/settings/DerivedCohorts.csv} (core grammar) with
 \code{UEHCoreAnalytics::createDerivedCohorts}, appended into the base
 cohort table so all later single-table analyses see base + derived
 cohorts.
-\item \strong{runDiagnostics} - characterise ALL cohorts present in the base
-cohort table (base + appended derived) with one
-\code{UEHCoreAnalytics::runCharacterizationAnalyses} call (\code{cohortIds =
-NULL}; study overrides in \code{inst/settings/CharacterizationSettings.csv}).
-\item \strong{runPhenotypeOverlap} - characterise exactly the cohort set
-of the \strong{runDiagnostics} step (captured from the cohort table)
-again, this time with the PhenotypeLibrary cohorts listed in
-\code{inst/settings/PhenotypeCohorts.csv} instantiated into the cohort
+\item \strong{runDiagnostics} - characterise the derived cohorts plus the
+two anchor base cohorts (1923, 1769) with ONE
+\code{UEHCoreAnalytics::runCharacterizationAnalyses} call, including
+phenotype overlap: the PhenotypeLibrary cohorts listed in
+\code{inst/settings/PhenotypeCohorts.csv} are instantiated into the cohort
 table and added as cohort-overlap binary covariates (analysis id 973)
-via the core's \code{overlapCohortPackage} argument; exported to
-\code{phenotypeOverlap/}.
+via the core's \code{overlapCohortPackage} argument - they are not
+characterized themselves. Study overrides in
+\code{inst/settings/CharacterizationSettings.csv}).
 \item \strong{runDrugExposureDiagnostics} - focused drug-exposure
 characterisation of the derived cohorts: the same core call over the cohort
 table with the base cohorts excluded and \code{settingsFile =

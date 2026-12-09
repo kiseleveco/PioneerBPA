@@ -28,18 +28,15 @@
 #'     \code{UEHCoreAnalytics::createDerivedCohorts}, appended into the base
 #'     cohort table so all later single-table analyses see base + derived
 #'     cohorts.
-#'   \item \strong{runDiagnostics} - characterise ALL cohorts present in the
-#'     base cohort table (base + appended derived) with one
-#'     \code{UEHCoreAnalytics::runCharacterizationAnalyses} call
-#'     (\code{cohortIds = NULL}; study overrides in
-#'     \code{inst/settings/CharacterizationSettings.csv}).
-#'   \item \strong{runPhenotypeOverlap} - characterise exactly the cohort set
-#'     of the \strong{runDiagnostics} step (captured from the cohort table)
-#'     again, this time with the PhenotypeLibrary cohorts listed in
-#'     \code{inst/settings/PhenotypeCohorts.csv} instantiated into the cohort
-#'     table and added as cohort-overlap binary covariates (analysis id 973)
-#'     via the core's \code{overlapCohortPackage} argument; exported to
-#'     \code{phenotypeOverlap/}.
+#'   \item \strong{runDiagnostics} - characterise the derived cohorts plus the
+#'     two anchor base cohorts (1923, 1769) with ONE
+#'     \code{UEHCoreAnalytics::runCharacterizationAnalyses} call, including
+#'     phenotype overlap: the PhenotypeLibrary cohorts listed in
+#'     \code{inst/settings/PhenotypeCohorts.csv} are instantiated into the
+#'     cohort table and added as cohort-overlap binary covariates (analysis id
+#'     973) via the core's \code{overlapCohortPackage} argument - they are not
+#'     characterized themselves. Study overrides in
+#'     \code{inst/settings/CharacterizationSettings.csv}.
 #'   \item \strong{runDrugExposureDiagnostics} - focused drug-exposure
 #'     characterisation of the derived cohorts: the same core call over the
 #'     cohort table with the base cohorts excluded and
@@ -84,11 +81,9 @@
 #'   \code{runAalenJohansen = TRUE}. Set in \code{extras/codeToRun.R}.
 #' @param generateCohorts        Logical. Run the cohort generation step.
 #' @param createDerivedCohorts   Logical. Run the derived cohort step.
-#' @param runDiagnostics         Logical. Run the characterization step.
-#' @param runPhenotypeOverlap    Logical. Run the phenotype-overlap
-#'   characterization step (core
-#'   \code{overlapCohortPackage = "PhenotypeLibrary"}, ids from
-#'   \code{inst/settings/PhenotypeCohorts.csv}).
+#' @param runDiagnostics         Logical. Run the characterization step
+#'   (derived cohorts + base 1923/1769, including PhenotypeLibrary overlap
+#'   covariates from \code{inst/settings/PhenotypeCohorts.csv}).
 #' @param runDrugExposureDiagnostics Logical. Run the focused drug-exposure
 #'   characterization step (core, \code{DrugExposureSettings.csv}).
 #' @param runIRandTTEAnalysis    Logical. Run the incidence-rate /
@@ -119,7 +114,6 @@ execute <- function(config,
                     generateCohorts        = TRUE,
                     createDerivedCohorts   = TRUE,
                     runDiagnostics         = TRUE,
-                    runPhenotypeOverlap    = TRUE,
                     runDrugExposureDiagnostics = TRUE,
                     runIRandTTEAnalysis    = TRUE,
                     runComparativeEffectiveness = TRUE,
@@ -173,12 +167,11 @@ execute <- function(config,
   # Cohort set of the runDiagnostics step: the derived cohorts declared in
   # DerivedCohorts.csv plus the two anchor base cohorts (1923 metastatic
   # prostate cancer, 1769 bone metastatic site) - NOT every id in
-  # CohortsToCreate.csv. The phenotype-overlap step below reuses exactly this
-  # set (the PhenotypeLibrary cohorts are added as covariates only, never
-  # characterized themselves).
+  # CohortsToCreate.csv. The PhenotypeLibrary overlap cohorts are added as
+  # covariates only, never characterized themselves.
   # --------------------------------------------------------------------------
   diagnosticsCohortIds <- NULL
-  if (runDiagnostics || runPhenotypeOverlap) {
+  if (runDiagnostics) {
     diagnosticsCohortIds <- sort(unique(c(
       read.csv(
         system.file("settings", "DerivedCohorts.csv", package = packageName),
@@ -190,56 +183,30 @@ execute <- function(config,
 
   # --------------------------------------------------------------------------
   # 3. Characterize the derived cohorts + the two anchor base cohorts
-  #    (1923, 1769) - core: one executeDiagnostics call; derivedCohortsFile +
-  #    derivedCohortTable make the core recognize the 90xxx ids as derived
-  #    (placeholder definitions, idempotent re-append into config$cohortTable);
-  #    study overrides in CharacterizationSettings.csv. Concept-based
-  #    diagnostics are off: derived cohorts carry no Circe JSON (the core
-  #    forces these off as well).
+  #    (1923, 1769), INCLUDING phenotype overlap: core one executeDiagnostics
+  #    call; derivedCohortsFile + derivedCohortTable make the core recognize
+  #    the 90xxx ids as derived (placeholder definitions, idempotent re-append
+  #    into config$cohortTable); overlapCohortPackage instantiates the
+  #    PhenotypeLibrary cohorts from PhenotypeCohorts.csv into the cohort
+  #    table and adds them as analysis-973 binary covariates (never
+  #    characterized themselves). Study overrides in
+  #    CharacterizationSettings.csv. Concept-based diagnostics are off:
+  #    derived cohorts carry no Circe JSON (the core forces these off as well).
   # --------------------------------------------------------------------------
   if (runDiagnostics) {
-    ParallelLogger::logInfo("Running characterization analyses (derived cohorts + base 1923, 1769)")
+    ParallelLogger::logInfo("Running characterization analyses (derived cohorts + base 1923, 1769, incl. PhenotypeLibrary overlap covariates)")
     UEHCoreAnalytics::runCharacterizationAnalyses(
       config                    = config,
       studyPackage              = packageName,
       cohortIds                 = diagnosticsCohortIds,  # derived 90xxx + base 1923, 1769
       derivedCohortTable        = derivedCohortTable,
       derivedCohortsFile        = "DerivedCohorts.csv",
+      overlapCohortPackage      = "PhenotypeLibrary",
+      overlapCohortsFile        = "PhenotypeCohorts.csv",
       runBreakdownIndexEvents   = FALSE,
       runInclusionStatistics    = FALSE,
       runIncludedSourceConcepts = FALSE,
       runOrphanConcepts         = FALSE
-    )
-  }
-
-  # --------------------------------------------------------------------------
-  # 3b. Phenotype overlap (core overlapCohortPackage): re-run characterization
-  #     on exactly the runDiagnostics cohort set, with the PhenotypeLibrary
-  #     cohorts from inst/settings/PhenotypeCohorts.csv instantiated into the
-  #     cohort table and added as cohort-based binary covariates (analysis id
-  #     973). The overlap cohorts are NOT characterized themselves; results go
-  #     to the phenotypeOverlap/ subfolder.
-  # --------------------------------------------------------------------------
-  if (runPhenotypeOverlap) {
-    ParallelLogger::logInfo("Running phenotype-overlap characterization (PhenotypeLibrary covariates)")
-    UEHCoreAnalytics::runCharacterizationAnalyses(
-      config                    = config,
-      studyPackage              = packageName,
-      cohortIds                 = diagnosticsCohortIds,
-      overlapCohortPackage      = "PhenotypeLibrary",
-      overlapCohortsFile        = "PhenotypeCohorts.csv",
-      exportSubFolder           = "phenotypeOverlap",
-      derivedCohortTable        = derivedCohortTable,
-      derivedCohortsFile         = "DerivedCohorts.csv",
-      runTemporalCohortCharacterization = TRUE,  # carries the analysis-973 overlap covariates
-      runBreakdownIndexEvents   = FALSE,
-      runInclusionStatistics    = FALSE,
-      runIncludedSourceConcepts = FALSE,
-      runVisitContext           = FALSE,
-      runCohortRelationship     = FALSE,
-      runIncidenceRate          = FALSE,
-      runOrphanConcepts         = FALSE,
-      runTimeSeries             = FALSE
     )
   }
 

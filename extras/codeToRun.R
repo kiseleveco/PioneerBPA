@@ -88,8 +88,7 @@ runAalenJohansen <- FALSE
 # ------------------------------------------------------------------------------
 generateCohorts              <- FALSE
 createDerivedCohorts         <- FALSE
-runDiagnostics               <- FALSE
-runPhenotypeOverlap          <- TRUE   # PhenotypeLibrary overlap covariates (inst/settings/PhenotypeCohorts.csv)
+runDiagnostics               <- FALSE  # includes PhenotypeLibrary overlap covariates (inst/settings/PhenotypeCohorts.csv)
 runDrugExposureDiagnostics   <- TRUE
 runIRandTTEAnalysis          <- TRUE
 runComparativeEffectiveness  <- TRUE
@@ -108,7 +107,6 @@ PioneerBPA::execute(
   generateCohorts             = generateCohorts,
   createDerivedCohorts        = createDerivedCohorts,
   runDiagnostics              = runDiagnostics,
-  runPhenotypeOverlap         = runPhenotypeOverlap,
   runDrugExposureDiagnostics  = runDrugExposureDiagnostics,
   runIRandTTEAnalysis         = runIRandTTEAnalysis,
   runComparativeEffectiveness = runComparativeEffectiveness,
