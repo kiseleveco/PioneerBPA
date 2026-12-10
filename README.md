@@ -25,7 +25,8 @@ cohorts of interest, and characterizes them with
 ## Features
 
 - Built on the shared [UEHCoreAnalytics](https://github.com/kiseleveco/UEHCoreAnalytics)
-  core library (pinned in `DESCRIPTION`): cohort generation, derived-cohort
+  core library (`Remotes` points at `@HEAD`; the release actually installed is
+  pinned in `renv.lock` to `v0.1` = `418c8b2`): cohort generation, derived-cohort
   building, characterization, incidence rates, and time-to-event are delegated
   to the core; this package keeps only its study-specific steps.
 - Generates the base study cohorts with
@@ -34,8 +35,13 @@ cohorts of interest, and characterizes them with
   ZA/denosumab × ADT/ARPI/chemo treatment combinations) in
   `inst/settings/DerivedCohorts.csv` using the core grammar — no hand-written
   derivation SQL.
-- Characterizes base + derived cohorts with one CohortDiagnostics call via the
-  core, with study overrides in `inst/settings/CharacterizationSettings.csv`.
+- Characterizes the derived cohorts plus the two anchor base cohorts (1923, 1769)
+  with one CohortDiagnostics call via the core, with study overrides in
+  `inst/settings/CharacterizationSettings.csv` — including **phenotype overlap**:
+  the PhenotypeLibrary cohorts in `inst/settings/PhenotypeCohorts.csv` are
+  instantiated into the cohort table and added as cohort-based binary covariates
+  (analysis id 973), so each characterized cohort also reports overlap with those
+  phenotypes.
 
 ## Requirements
 
@@ -103,11 +109,13 @@ PioneerBPA::execute(config)
 
 `execute()` runs the study steps, each individually switchable via its
 `generateCohorts` / `createDerivedCohorts` / `runDiagnostics` /
-`runIRandTTEAnalysis` / `runComparativeEffectiveness` / `runTreatmentPatterns`
+`runDrugExposureDiagnostics` / `runIRandTTEAnalysis` /
+`runComparativeEffectiveness` / `runTreatmentPatterns`
 / `runSensitivity` arguments so a site can re-run just part of the study.
 
 Results are written under `outputFolder`: cohort counts and optional cohort
-statistics; a `baselineCharacteristics/` folder (CohortDiagnostics);
+statistics; a `baselineCharacteristics/` folder (CohortDiagnostics, including
+the analysis-973 PhenotypeLibrary overlap covariates);
 `incidenceRates/` and `timeToEvent/` folders (IR + Kaplan-Meier, optional
 Aalen-Johansen); a `comparativeEffectiveness/` folder (propensity plot,
 comparability decision, covariate balance, Cox HRs); a `treatmentPatterns/`
@@ -132,10 +140,11 @@ and reports the counts to a `sensitivity/` folder.
 Supporting resources under `inst/`:
 
 - `inst/cohorts/` — Circe cohort definitions (JSON).
-- `inst/sql/sql_server/` — ATLAS cohort SQL (ids 1768–1823) plus the
+- `inst/sql/sql_server/` — ATLAS cohort SQL (ids 1769–1823 and 1923) plus the
   study-specific treatment-pattern scripts. All derivation SQL is gone:
   derived cohorts are declared, not coded.
-- `inst/settings/CohortsToCreate.csv` — base cohorts to generate (ids 1768–1823).
+- `inst/settings/CohortsToCreate.csv` — base cohorts to generate (ids 1769–1823
+  and 1923).
 - `inst/settings/DerivedCohorts.csv` — main derived cohorts (ids 90100–90304) in
   the UEHCoreAnalytics grammar (`cohortId, cohortName, anchorCohortId, start,
   end, where`; see the core's `inst/doc/DerivedCohorts.md`), compiled by
@@ -156,7 +165,12 @@ Supporting resources under `inst/`:
   from the propensity model (read via `excludedConceptsFile`).
 - `inst/settings/CharacterizationSettings.csv` — overrides of the core's
   default FeatureExtraction temporal settings (the study's time windows), used
-  by the `runDiagnostics` step over **all** cohorts (base + derived).
+  by the `runDiagnostics` step over the derived cohorts + base 1923/1769.
+- `inst/settings/PhenotypeCohorts.csv` — PhenotypeLibrary cohort ids used as
+  overlap covariates (analysis id 973) in the `runDiagnostics` step: 770
+  (essential hypertension), 288 (type 2 diabetes), 923 (kidney disease),
+  931 (falls). The core instantiates them into the cohort table; they are never
+  characterized themselves.
 - `inst/settings/DrugExposureSettings.csv` — `useDrugExposure = TRUE` only,
   restricted to `includedCovariateConceptIds = 21604147` + descendants
   (`addDescendantsToInclude = TRUE`), single −30..+365 day window; used by the
@@ -171,19 +185,25 @@ Supporting resources under `inst/`:
 
 | id | Cohort |
 |----|--------|
-| 1768 | Metastatic prostate cancer with a treatment |
+| 1923 | Metastatic prostate cancer with a treatment |
 | 1769 | Bone metastatic site |
 | 1770 | Zoledronic acid (ZA) |
 | 1771 | Denosumab |
 | 1772 | ADT |
 | 1773 | ARPI |
 | 1774 | Chemotherapy |
+| 1775–1779, 1810, 1812, 1813 | Safety outcomes (see `IRsettings.csv`) |
+| 1822, 1823 | Any BPA; alendronic acid (AA, sensitivity set) |
 
 **Derived cohorts** (`inst/settings/DerivedCohorts.csv`, core grammar): the
 bone-metastasis index (90100), the BPA (90200) and no-BPA (90300) populations,
 the denosumab (90210) and ZA (90220) first-agent splits, and their ADT / ARPI
 / chemotherapy combinations (90211–90214, 90221–90224, 90301–90304). Rows are
 in build order; each anchors on a base cohort or an earlier derived row.
+90200 is a **new-user** cohort: no ZA/denosumab before the index window
+(`OUT(1770;1771,-36500,-31)`) and at least one dose within −30..+∞ of the 90100
+index (`IN(1770;1771,-30,36500)`); prevalent users are excluded. Full semantics
+and deviations are documented in `inst/settings/Cohorts_description.txt`.
 
 ## Comparative effectiveness (denosumab vs ZA)
 
