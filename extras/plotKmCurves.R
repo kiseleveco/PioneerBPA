@@ -28,31 +28,29 @@ km$target   <- paste0(km$targetId, " ", km$target)
 
 if (!dir.exists(outputFolder)) dir.create(outputFolder, recursive = TRUE)
 
-# ---- plot: one PNG per outcomeId x type --------------------------------------
+# ---- plot: one PNG per target cohort, outcomes as facets ---------------------
 library(ggplot2)
 
-combos <- unique(km[, c("outcomeId", "outcome", "type")])
-for (i in seq_len(nrow(combos))) {
-  oid  <- combos$outcomeId[i]
-  onm  <- combos$outcome[i]
-  typ  <- combos$type[i]
-  d <- km[km$outcomeId == oid & km$type == typ, ]
+for (tid in sort(unique(km$targetId))) {
+  d <- km[km$targetId == tid, ]
+  tnm <- unique(d$target)
 
-  p <- ggplot(d, aes(x = months, y = cumInc, color = target, fill = target)) +
-    geom_ribbon(aes(ymin = ciLower, ymax = ciUpper), alpha = 0.15, color = NA) +
-    geom_step(linewidth = 0.7) +
+  p <- ggplot(d, aes(x = months, y = cumInc)) +
+    geom_ribbon(aes(ymin = ciLower, ymax = ciUpper), fill = "steelblue", alpha = 0.2) +
+    geom_step(color = "steelblue", linewidth = 0.7) +
+    facet_wrap(~ paste0(outcome, " (", outcomeId, ", ", type, ")"), ncol = 4) +
     scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
     labs(
-      title    = paste0("KM cumulative incidence: ", onm, " (", typ, ", outcome ", oid, ")"),
+      title    = paste0("KM curves: ", tnm),
       subtitle = paste0("database: ", unique(d$databaseId), "; horizon ", maxDays, " days"),
-      x = "Months since cohort index", y = "Cumulative incidence (1 - survival)",
-      color = "Target cohort", fill = "Target cohort"
+      x = "Months since cohort index", y = "Cumulative incidence (1 - survival)"
     ) +
-    theme_minimal(base_size = 11) +
-    theme(legend.position = "right")
+    theme_minimal(base_size = 10) +
+    theme(strip.text = element_text(size = 8))
 
-  f <- file.path(outputFolder, sprintf("km_outcome%s_%s.png", oid, typ))
-  ggsave(f, p, width = 10, height = 6, dpi = 150)
+  f <- file.path(outputFolder, sprintf("km_target%d_%s.png", tid,
+                                       gsub("[^A-Za-z0-9]+", "_", tnm)))
+  ggsave(f, p, width = 12, height = 8, dpi = 150)
   cat("Wrote", f, "\n")
 }
-cat("Done:", nrow(combos), "plots in", outputFolder, "\n")
+cat("Done:", length(unique(km$targetId)), "per-cohort plots in", outputFolder, "\n")
