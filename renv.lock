@@ -976,6 +976,7 @@
       ],
       "Suggests": [
         "CirceR (>= 1.3.3)",
+        "PhenotypeLibrary (>= 3.0.0)",
         "ggplot2",
         "knitr (>= 1.51)",
         "rmarkdown (>= 2.31)",
@@ -988,8 +989,8 @@
       "RemoteHost": "api.github.com",
       "RemoteUsername": "kiseleveco",
       "RemoteRepo": "UEHCoreAnalytics",
-      "RemoteRef": "d71c3dbf67fe1b72b12885304d222ee4d7556f13",
-      "RemoteSha": "d71c3dbf67fe1b72b12885304d222ee4d7556f13"
+      "RemoteRef": "v0.1",
+      "RemoteSha": "418c8b2644bfd390e82137cd84f4fc6661b6abad"
     },
     "askpass": {
       "Package": "askpass",
