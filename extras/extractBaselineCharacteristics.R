@@ -22,7 +22,7 @@ timeId       <- 1   # window for the windowed covariates; see temporal_time_ref.
 outputFile   <- file.path(exportFolder, paste0("baselineCharacteristics_time", timeId, "_extract.csv"))
 
 phenotypeCohortIds  <- c(770, 288, 923, 931)  # PhenotypeLibrary cohorts, analysis 973
-conditionConceptIds <- c(433736, 447384, 316139, 40481919, 317576, 4329847,
+conditionConceptIds <- c(433736, 443784, 316139, 40481919, 317576, 4329847,
                          312327, 313217, 444247, 255573, 80502, 75053)  # analysis 204
 
 # ---- read the export ---------------------------------------------------------
@@ -76,9 +76,9 @@ catCells <- function(covId, timeIdUse) {
   v <- val[val$time_id == timeIdUse & val$covariate_id == covId, ]
   vapply(cohortIds, function(cc) {
     r <- v[v$cohort_id == cc, ]
-    if (nrow(r) == 0) return(NA_character_)  # covariate not computed for this cohort
-    n <- nTab[[as.character(cc)]]
-    if (is.na(n) || n == 0) NA_character_ else fmtCat(r$sum_value, n)
+    k <- if (nrow(r) == 0) 0 else r$sum_value  # absent row = zero count in this cohort
+    n <- nTab[as.character(cc)]
+    if (is.na(n) || n == 0) NA_character_ else fmtCat(k, n)
   }, character(1))
 }
 
@@ -130,7 +130,15 @@ for (cid in conditionConceptIds) {
 }
 
 out <- do.call(rbind, lapply(rows, function(r) as.data.frame(r, stringsAsFactors = FALSE)))
-write.csv(out, outputFile, row.names = FALSE, na = "")
+names(out) <- c("characteristic", as.character(cohortIds))
+
+# embed the cohort names as the first row, so the extract file is self-describing
+cohortNames <- setNames(coh$cohort_name, as.character(coh$cohort_id))[as.character(cohortIds)]
+nameRow <- c(list(characteristic = "cohort_name"),
+             setNames(as.list(cohortNames), as.character(cohortIds)))
+out <- rbind(as.data.frame(nameRow, stringsAsFactors = FALSE, check.names = FALSE), out)
+
+write.table(out, outputFile, sep = ",", row.names = FALSE, col.names = TRUE, quote = TRUE, na = "")
 
 # cohort id -> name mapping for the columns
 map <- coh[coh$cohort_id %in% cohortIds, c("cohort_id", "cohort_name")]
