@@ -24,14 +24,18 @@ cohorts of interest, and characterizes them with
 
 ## Features
 
+- Built on the shared [UEHCoreAnalytics](https://github.com/kiseleveco/UEHCoreAnalytics)
+  core library (pinned in `DESCRIPTION`): cohort generation, derived-cohort
+  building, characterization, incidence rates, and time-to-event are delegated
+  to the core; this package keeps only its study-specific steps.
 - Generates the base study cohorts with
-  [CohortGenerator](https://ohdsi.github.io/CohortGenerator/).
-- Builds the study target table by combining metastasis, bone-metastasis, BPA,
-  and systemic-treatment cohorts.
-- Derives the BPA / no-BPA populations and the ZA/denosumab × ADT/ARPI/chemo
-  treatment-combination cohorts.
-- Characterizes the derived cohorts with a custom temporal covariate design
-  using CohortDiagnostics.
+  [CohortGenerator](https://ohdsi.github.io/CohortGenerator/) via the core.
+- Declares the derived cohorts (BPA / no-BPA populations and the
+  ZA/denosumab × ADT/ARPI/chemo treatment combinations) in
+  `inst/settings/DerivedCohorts.csv` using the core grammar — no hand-written
+  derivation SQL.
+- Characterizes base + derived cohorts with one CohortDiagnostics call via the
+  core, with study overrides in `inst/settings/CharacterizationSettings.csv`.
 
 ## Requirements
 
@@ -64,8 +68,10 @@ cohorts of interest, and characterizes them with
 ## How to run
 
 The single file a site edits and runs is [`extras/codeToRun.R`](extras/codeToRun.R).
-Copy it, fill in the site-specific connection details, schema names, and cohort
-ids, then source it. It calls the package's main entry point, `execute()`.
+Copy it, fill in the site-specific connection details, schema names, and
+database id, then source it. It builds one
+`UEHCoreAnalytics::createCoreConfig()` object and calls the package's main
+entry point, `execute(config, ...)`.
 
 A minimal example:
 
@@ -81,65 +87,83 @@ connectionDetails <- DatabaseConnector::createConnectionDetails(
   pathToDriver = "/path/to/jdbc"
 )
 
-PioneerBPA::execute(
+config <- UEHCoreAnalytics::createCoreConfig(
   connectionDetails        = connectionDetails,
   cdmDatabaseSchema        = "your_cdm",           # read-only CDM
   vocabularyDatabaseSchema = "your_cdm",           # usually same as CDM
   cohortDatabaseSchema     = "your_results",       # read/write/delete
   cohortTable              = "cohortBPA",
-  cohortTableNew           = "cohortTableNew",
-  targetTable              = "targetTable",
-  outputFolder             = "/path/to/output",
   databaseId               = "YourDb",
-  databaseName             = "Your database",
-  databaseDescription      = "Your database description",
-  targetMetastasis         = 1768,
-  targetBones              = 1769,
-  bpaZa                    = 1770,
-  bpaDenosumab             = 1771,
-  adt                      = 1772,
-  arpi                     = 1773,
-  chemo                    = 1774
+  outputFolder             = "/path/to/output",
+  minCellCount             = 5
 )
+
+PioneerBPA::execute(config)
 ```
 
 `execute()` runs the study steps, each individually switchable via its
-`generateCohorts` / `createTargetTable` / `createDerivedCohorts` /
-`runDiagnostics` / `runIRandTTEAnalysis` / `runComparativeEffectiveness`
-arguments so a site can re-run just part of the study.
+`generateCohorts` / `createDerivedCohorts` / `runDiagnostics` /
+`runIRandTTEAnalysis` / `runComparativeEffectiveness` / `runTreatmentPatterns`
+/ `runSensitivity` arguments so a site can re-run just part of the study.
 
 Results are written under `outputFolder`: cohort counts and optional cohort
-statistics; a `diagnostics/` folder (CohortDiagnostics); an `IRandTTEAnalysis/`
-folder (incidence rates + Kaplan-Meier); and a `comparativeEffectiveness/`
-folder (propensity plot, comparability decision, covariate balance, Cox HRs).
+statistics; a `baselineCharacteristics/` folder (CohortDiagnostics);
+`incidenceRates/` and `timeToEvent/` folders (IR + Kaplan-Meier, optional
+Aalen-Johansen); a `comparativeEffectiveness/` folder (propensity plot,
+comparability decision, covariate balance, Cox HRs); a `treatmentPatterns/`
+folder; and a `sensitivity/` folder.
 
 ## Package structure
 
-Each analytical function lives in its own file under `R/`, with inline
-documentation.
+Shared analytics (cohort generation, derived cohorts, characterization, IR,
+TTE) come from the pinned **UEHCoreAnalytics** core library; this package's
+`R/` holds only the main entry point and the study-specific steps:
 
 | File | Function | Role |
 |------|----------|------|
-| `R/execute.R` | `execute()` | **Main entry point** — orchestrates the steps below. |
-| `R/generateStudyCohorts.R` | `generateStudyCohorts()` | Instantiates the base study cohorts on the CDM. |
-| `R/createTargetTable.R` | `createTargetTable()` | Combines metastasis + bone + BPA + systemic-treatment cohorts into the target table. |
-| `R/createDerivedCohorts.R` | `createDerivedCohorts()` | Builds the derived treatment-combination cohorts. |
-| `R/createCohortTableNew.R` | `createCohortTableNew()` | Creates (drop-and-recreate) the derived cohort table. |
-| `R/appendDerivedCohorts.R` | `appendDerivedCohortsToBase()` | Copies the derived target cohorts into the base cohort table (end-of-observation end date) so targets and outcomes share one table. |
-| `R/runDerivedCohortDiagnostics.R` | `runDerivedCohortDiagnostics()` | Runs CohortDiagnostics on the derived cohorts. |
-| `R/runDrugExposureDiagnostics.R` | `runDrugExposureDiagnostics()` | Focused CohortDiagnostics run: drug exposure only, one concept + window, on the derived cohorts. |
-| `R/runIRandTTE.R` | `runIRandTTEAnalysis()` | Incidence rates (Poisson CI) and Kaplan-Meier time-to-event for the safety outcomes. |
-| `R/runCohortMethodAnalysis.R` | `runCohortMethodAnalysis()` | Comparative effectiveness (denosumab vs ZA): LASSO propensity scores, matching/weighting, Cox models. |
-| `R/runTreatmentPatternAnalysis.R` | `runTreatmentPatternAnalysis()` | Dosing-regimen (continuous-exposure) episodes by interval band, and denosumab/ZA switching. |
-| `R/runSensitivityAnalysis.R` | `runSensitivityAnalysis()` | Isolated sensitivity cohorts (own target + derived tables) with AA / other-BPA / no-any-BPA arms; reports counts to a `sensitivity/` folder. |
+| `R/execute.R` | `execute()` | **Main entry point** — builds on a `UEHCoreAnalytics` config object and orchestrates core + study-specific steps. |
+| `R/runTreatmentPatternAnalysis.R` | `runTreatmentPatternAnalysis()` | Dosing-regimen (continuous-exposure) episodes by interval band, denosumab/ZA switching, time to first BPA. |
+
+The sensitivity step needs no package function at all: `execute()` calls
+`UEHCoreAnalytics::createDerivedCohorts` directly with
+`DerivedCohortsSensitivity.csv` into its own table (`appendToBase = FALSE`)
+and reports the counts to a `sensitivity/` folder.
 
 Supporting resources under `inst/`:
 
 - `inst/cohorts/` — Circe cohort definitions (JSON).
-- `inst/sql/sql_server/` — cohort SQL and the derivation scripts.
-- `inst/settings/CohortsToCreate.csv` — base cohorts to generate (ids 1768–1774).
-- `inst/settings/DerivedCohorts.csv` — derived cohorts (ids 90100–90224); the
-  `createDerivedCohorts()` run list is read from this file.
+- `inst/sql/sql_server/` — ATLAS cohort SQL (ids 1768–1823) plus the
+  study-specific treatment-pattern scripts. All derivation SQL is gone:
+  derived cohorts are declared, not coded.
+- `inst/settings/CohortsToCreate.csv` — base cohorts to generate (ids 1768–1823).
+- `inst/settings/DerivedCohorts.csv` — main derived cohorts (ids 90100–90304) in
+  the UEHCoreAnalytics grammar (`cohortId, cohortName, anchorCohortId, start,
+  end, where`; see the core's `inst/doc/DerivedCohorts.md`), compiled by
+  `UEHCoreAnalytics::createDerivedCohorts()`.
+- `inst/settings/DerivedCohortsSensitivity.csv` — the isolated sensitivity set
+  (90100/90200/90300/90400 + arms 90210/90220/90230/90240 with AA 1823 and
+  any-BPA 1822), same grammar, built into its own table with
+  `appendToBase = FALSE`.
+- `inst/settings/IRsettings.csv` — target/outcome pairs for the core IR + TTE
+  analyses (also the outcome source for comparative effectiveness).
+- `inst/settings/CohortMethodSettings.csv` — comparative-effectiveness plan
+  for the core `runComparativeEffectiveness()` (arms 90210 vs 90220, PS
+  method, risk window, thresholds, `excludedConceptsFile`). Every parameter is
+  written out explicitly (no hidden core defaults), so the analysis is fully
+  reproducible from this one file; see the core's
+  `inst/doc/ComparativeEffectiveness.md` for the parameter reference.
+- `inst/settings/conceptsToExclude.csv` — RxNorm ingredient concept ids excluded
+  from the propensity model (read via `excludedConceptsFile`).
+- `inst/settings/CharacterizationSettings.csv` — overrides of the core's
+  default FeatureExtraction temporal settings (the study's time windows), used
+  by the `runDiagnostics` step over **all** cohorts (base + derived).
+- `inst/settings/DrugExposureSettings.csv` — `useDrugExposure = TRUE` only,
+  restricted to `includedCovariateConceptIds = 21604147` + descendants
+  (`addDescendantsToInclude = TRUE`), single −30..+365 day window; used by the
+  `runDrugExposureDiagnostics` step, which is the core
+  `runCharacterizationAnalyses` restricted to the derived cohorts with these
+  settings (output in `drugExposureDiagnostics/`). Add more drug concepts as
+  repeated `includedCovariateConceptIds` rows.
 
 ## Cohorts
 
@@ -155,36 +179,39 @@ Supporting resources under `inst/`:
 | 1773 | ARPI |
 | 1774 | Chemotherapy |
 
-**Derived cohorts** (`inst/settings/DerivedCohorts.csv`): the bone-metastasis
-index (90100), the BPA (90200) and no-BPA (90300) populations, the
-denosumab (90210) and ZA (90220) first-agent splits, and their ADT / ARPI /
-chemotherapy combinations (90211–90214, 90221–90224). See the CSV for the full
-descriptions.
+**Derived cohorts** (`inst/settings/DerivedCohorts.csv`, core grammar): the
+bone-metastasis index (90100), the BPA (90200) and no-BPA (90300) populations,
+the denosumab (90210) and ZA (90220) first-agent splits, and their ADT / ARPI
+/ chemotherapy combinations (90211–90214, 90221–90224, 90301–90304). Rows are
+in build order; each anchors on a base cohort or an earlier derived row.
 
 ## Comparative effectiveness (denosumab vs ZA)
 
-`runCohortMethodAnalysis()` compares the two first-agent arms — denosumab
-(`90210`) vs zoledronic acid (`90220`) — with the OHDSI `CohortMethod`
-framework: LASSO-regularized propensity scores (`Cyclops`), propensity-score
-matching (default) or stabilized IPTW weighting, and Cox proportional-hazards
-models over a 3-year risk window for the outcomes in `IRsettings.csv`.
+`UEHCoreAnalytics::runComparativeEffectiveness()` (core) compares the two
+first-agent arms — denosumab (`90210`) vs zoledronic acid (`90220`) — with the
+OHDSI `CohortMethod` framework: LASSO-regularized propensity scores (`Cyclops`),
+propensity-score matching (default) or stabilized IPTW weighting, and Cox
+proportional-hazards models over a 3-year risk window for the outcomes in
+`IRsettings.csv`. The whole analysis plan lives in
+`inst/settings/CohortMethodSettings.csv` (see the core's
+`inst/doc/ComparativeEffectiveness.md` for all parameters); `targetId` /
+`comparatorId` / `outcomeIds` can also be passed as function arguments from
+`codeToRun.R` and override the CSV.
 
 Before any outcome model is fit it writes a **propensity-score plot** and a
 **comparability decision** (adequate sample size and overlap); if overlap is
 inadequate the outcome models are skipped unless `forceIfNotComparable = TRUE`.
-Redundant / highly correlated covariates, and any propensity-model fitting
-failure, are logged with the exact `excludedCovariateConceptIds` value to set so
-they can be excluded and the analysis re-run.
 
-**Required input:** `excludedCovariateConceptIds` must list the RxNorm
-**ingredient** concept ids for denosumab and zoledronic acid (not the cohort ids
-1770/1771); their descendants are excluded automatically. Leaving it empty logs
-a warning, because the exposure would otherwise leak into the propensity model.
+**Required input:** `inst/settings/conceptsToExclude.csv` (pointed to by the
+`excludedConceptsFile` setting) must list the RxNorm **ingredient** concept ids
+for denosumab and zoledronic acid (not the cohort ids 1770/1771); their
+descendants are excluded automatically. Leaving it empty logs a warning,
+because the exposure would otherwise leak into the propensity model.
 
-Outputs land in `<outputFolder>/comparativeEffectiveness/`: `ps_90210_vs_90220.png`,
-`psModelMetrics.csv`, `comparabilityDecision.csv`, `covariateBalance*.{csv,png}`,
-`correlatedCovariates.csv` (if any), and `outcomeModelResults.csv` (hazard
-ratios with 95% CIs).
+Outputs land in `<outputFolder>/comparativeEffectiveness/`:
+`ps_90210_vs_90220.png`, `psModelMetrics.csv`, `comparabilityDecision.csv`,
+`covariateBalance*.{csv,png}`, `correlatedCovariatePairs.csv` (if any), and
+`outcomeModelResults.csv` (hazard ratios with 95% CIs).
 
 ## Treatment patterns (dosing regimens & switching)
 

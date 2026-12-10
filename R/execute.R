@@ -16,340 +16,321 @@
 
 #' Execute the PioneerBPA study
 #'
-#' Runs the full PioneerBPA analysis end to end. Each analytical step is
-#' individually switchable so a site can (re)run just part of the study. The
-#' steps run in the following order:
+#' Runs the full PioneerBPA analysis end to end on top of the shared
+#' \code{UEHCoreAnalytics} core library. Each analytical step is individually
+#' switchable so a site can (re)run just part of the study. The steps run in
+#' the following order:
 #' \enumerate{
-#'   \item \strong{generateCohorts} - instantiate the study cohorts on the CDM
-#'     with \code{\link{generateStudyCohorts}}.
-#'   \item \strong{createTargetTable} - assemble the study target table with
-#'     \code{\link{createTargetTable}}.
-#'   \item \strong{createDerivedCohorts} - build the derived cohorts with
-#'     \code{\link{createDerivedCohorts}}.
-#'   \item \strong{runDiagnostics} - characterise the derived cohorts with
-#'     \code{\link{runDerivedCohortDiagnostics}}.
+#'   \item \strong{generateCohorts} - instantiate the base study cohorts on the
+#'     CDM with \code{UEHCoreAnalytics::generateStudyCohorts}.
+#'   \item \strong{createDerivedCohorts} - build the derived cohorts declared
+#'     in \code{inst/settings/DerivedCohorts.csv} (core grammar) with
+#'     \code{UEHCoreAnalytics::createDerivedCohorts}, appended into the base
+#'     cohort table so all later single-table analyses see base + derived
+#'     cohorts.
+#'   \item \strong{runDiagnostics} - characterise the derived cohorts plus the
+#'     two anchor base cohorts (1923, 1769) with ONE
+#'     \code{UEHCoreAnalytics::runCharacterizationAnalyses} call, including
+#'     phenotype overlap: the PhenotypeLibrary cohorts listed in
+#'     \code{inst/settings/PhenotypeCohorts.csv} are instantiated into the
+#'     cohort table and added as cohort-overlap binary covariates (analysis id
+#'     973) via the core's \code{overlapCohortPackage} argument - they are not
+#'     characterized themselves. Study overrides in
+#'     \code{inst/settings/CharacterizationSettings.csv}.
 #'   \item \strong{runDrugExposureDiagnostics} - focused drug-exposure
-#'     characterisation of the derived cohorts with
-#'     \code{\link{runDrugExposureDiagnostics}}.
-#'   \item \strong{runIRandTTEAnalysis} - append the target cohorts into the base
-#'     cohort table (\code{\link{appendDerivedCohortsToBase}}) and estimate
-#'     incidence rates and time-to-event for the safety outcomes with
-#'     \code{\link{runIRandTTEAnalysis}}.
-#'   \item \strong{runComparativeEffectiveness} - compare denosumab vs
-#'     zoledronic acid (propensity-score matched/weighted Cox models) with
-#'     \code{\link{runCohortMethodAnalysis}}.
-#'   \item \strong{runTreatmentPatterns} - reconstruct dosing regimens and
-#'     denosumab/ZA switching with \code{\link{runTreatmentPatternAnalysis}}.
-#'   \item \strong{runSensitivity} - build an isolated set of sensitivity
-#'     cohorts and report their counts with \code{\link{runSensitivityAnalysis}}.
+#'     characterisation of the derived cohorts: the same core call over the
+#'     cohort table with the base cohorts excluded and
+#'     \code{settingsFile = "DrugExposureSettings.csv"} (\code{useDrugExposure =
+#'     TRUE} only, single -30..+365 day window) and the non-covariate
+#'     diagnostics off.
+#'   \item \strong{runIRandTTEAnalysis} - incidence rates and time-to-event
+#'     (Kaplan-Meier, optional Aalen-Johansen) for the safety outcomes in
+#'     \code{inst/settings/IRsettings.csv} with
+#'     \code{UEHCoreAnalytics::runIncidenceRates} and
+#'     \code{UEHCoreAnalytics::runTimeToEvent}.
+#'   \item \strong{runComparativeEffectiveness} - compare denosumab (90210)
+#'     vs zoledronic acid (90220) with
+#'     \code{UEHCoreAnalytics::runComparativeEffectiveness} (analysis plan in
+#'     \code{inst/settings/CohortMethodSettings.csv}).
+#'   \item \strong{runTreatmentPatterns} - dosing regimens and denosumab/ZA
+#'     switching with \code{\link{runTreatmentPatternAnalysis}}.
+#'   \item \strong{runSensitivity} - isolated sensitivity derived cohorts via
+#'     \code{UEHCoreAnalytics::createDerivedCohorts} with
+#'     \code{derivedCohortsFile = sensitivityCohortsFile} and
+#'     \code{derivedCohortTable = sensitivityCohortTable},
+#'     \code{appendToBase = FALSE} (main tables untouched); cohort counts are
+#'     reported to \code{sensitivity/sensitivityCohortCounts.csv}.
 #' }
 #'
-#' @param connectionDetails        DatabaseConnector connection details object.
-#' @param cdmDatabaseSchema        Schema containing the OMOP CDM tables
-#'   (read-only).
-#' @param vocabularyDatabaseSchema Schema containing the vocabulary tables
-#'   (typically the same as \code{cdmDatabaseSchema}).
-#' @param cohortDatabaseSchema     Schema where cohort tables will be written
-#'   (needs read / write / delete).
-#' @param cohortTable              Base name for the cohort table populated by
-#'   \code{\link{generateStudyCohorts}}.
-#' @param cohortTableNew           Name of the derived cohort table.
-#' @param targetTable              Name of the study target table.
-#' @param outputFolder             Path where all result files will be written.
-#' @param databaseId               Short database identifier (no spaces).
-#' @param databaseName             Human-readable database name.
-#' @param databaseDescription      Longer database description.
-#' @param targetMetastasis         \code{cohort_definition_id} of the metastatic
-#'   prostate cancer cohort.
-#' @param targetBones              \code{cohort_definition_id} of the bone
-#'   metastatic site cohort.
-#' @param bpaZa                    \code{cohort_definition_id} of the zoledronic
-#'   acid (ZA) cohort.
-#' @param bpaDenosumab             \code{cohort_definition_id} of the denosumab
-#'   cohort.
-#' @param adt                      \code{cohort_definition_id} of the ADT cohort.
-#' @param arpi                     \code{cohort_definition_id} of the ARPI cohort.
-#' @param chemo                    \code{cohort_definition_id} of the
-#'   chemotherapy cohort.
-#' @param minCellCount             Minimum cell count for censoring small counts
-#'   in the diagnostics output.
-#' @param incrementalCohorts       Logical. Passed to
-#'   \code{\link{generateStudyCohorts}} as \code{incremental}.
-#' @param includeCohortStats       Logical. Passed to
-#'   \code{\link{generateStudyCohorts}}.
-#' @param generateCohorts          Logical. Run the cohort generation step.
-#' @param createTargetTable        Logical. Run the target table step.
-#' @param createDerivedCohorts     Logical. Run the derived cohort step.
-#' @param runDiagnostics           Logical. Run the diagnostics step.
+#' @param config                 A config object created by
+#'   \code{UEHCoreAnalytics::createCoreConfig} (connection details, CDM /
+#'   vocabulary / cohort schemas, base cohort table, database id, output
+#'   folder, min cell count).
+#' @param derivedCohortTable     Name of the derived cohort table. Default
+#'   \code{"cohortTableNew"}.
+#' @param sensitivityCohortTable Name of the isolated sensitivity derived
+#'   cohort table. Default \code{"cohortTableNewSensitivity"}.
+#' @param sensitivityCohortsFile Name of the sensitivity derived-cohort CSV in
+#'   \code{inst/settings/}. Default \code{"DerivedCohortsSensitivity.csv"}.
+#' @param databaseName           Human-readable database name (defaults to
+#'   \code{config$databaseId}).
+#' @param databaseDescription    Longer database description (defaults to
+#'   \code{config$databaseId}).
+#' @param deathCohortId          Optional \code{cohort_definition_id} of a
+#'   death cohort, used as the competing risk when
+#'   \code{runAalenJohansen = TRUE}. Set in \code{extras/codeToRun.R}.
+#' @param generateCohorts        Logical. Run the cohort generation step.
+#' @param createDerivedCohorts   Logical. Run the derived cohort step.
+#' @param runDiagnostics         Logical. Run the characterization step
+#'   (derived cohorts + base 1923/1769, including PhenotypeLibrary overlap
+#'   covariates from \code{inst/settings/PhenotypeCohorts.csv}).
 #' @param runDrugExposureDiagnostics Logical. Run the focused drug-exposure
-#'   characterisation step.
-#' @param runIRandTTEAnalysis      Logical. Run the incidence-rate /
+#'   characterization step (core, \code{DrugExposureSettings.csv}).
+#' @param runIRandTTEAnalysis    Logical. Run the incidence-rate /
 #'   time-to-event safety analysis step.
 #' @param runComparativeEffectiveness Logical. Run the comparative-effectiveness
-#'   (CohortMethod) step.
-#' @param runTreatmentPatterns     Logical. Run the treatment-pattern / switch
+#'   (core CohortMethod) step.
+#' @param runTreatmentPatterns   Logical. Run the treatment-pattern / switch
 #'   analysis step.
-#' @param runSensitivity           Logical. Run the isolated sensitivity cohort
-#'   analysis (needs \code{bpaAa} and \code{bpaAll}). Default \code{FALSE}.
-#' @param psMethod                 Propensity-score adjustment for the
-#'   comparative-effectiveness step: \code{"matching"} (default) or
-#'   \code{"weighting"}.
-#' @param excludedCovariateConceptIds Concept ids of the denosumab and zoledronic
-#'   acid ingredients (and descendants) to exclude from the propensity-model
-#'   covariates.
-#' @param cmRiskWindowStart,cmRiskWindowEnd Time-at-risk window (days) for the
-#'   comparative-effectiveness Cox models. Defaults \code{1} and \code{1095}.
-#' @param cmMinCohortSize          Minimum subjects per arm for the comparative
-#'   analysis. Default 100.
-#' @param cmMinOutcomeEvents       Minimum events per arm to fit a Cox model.
-#'   Default 10.
-#' @param packageName              Name of this package.
+#' @param runSensitivity         Logical. Run the isolated sensitivity cohort
+#'   analysis. Default \code{FALSE}.
+#' @param incrementalCohorts     Logical. Passed to the core cohort generation
+#'   as \code{incremental}.
+#' @param includeCohortStats     Logical. Passed to the core cohort generation.
+#' @param stratifyBy             Optional stratification for IR / TTE, a subset
+#'   of \code{c("sex", "ageGroup", "charlson", "comorbidity")} (core).
+#' @param runAalenJohansen       Logical. Add Aalen-Johansen CIFs with
+#'   \code{deathCohortId} as competing risk to the TTE analysis (core).
+#' @param packageName            Name of this package.
 #'
 #' @export
-execute <- function(connectionDetails,
-                    cdmDatabaseSchema,
-                    vocabularyDatabaseSchema = cdmDatabaseSchema,
-                    cohortDatabaseSchema,
-                    cohortTable,
-                    cohortTableNew,
-                    targetTable,
-                    outputFolder,
-                    databaseId,
-                    databaseName        = databaseId,
-                    databaseDescription = databaseId,
-                    targetMetastasis,
-                    targetBones,
-                    bpaZa,
-                    bpaDenosumab,
-                    bpaAa               = NULL,
-                    bpaAll              = NULL,
-                    adt,
-                    arpi,
-                    chemo,
-                    minCellCount           = 5,
-                    incrementalCohorts     = TRUE,
-                    includeCohortStats     = FALSE,
+execute <- function(config,
+                    derivedCohortTable     = "cohortTableNew",
+                    sensitivityCohortTable = "cohortTableNewSensitivity",
+                    sensitivityCohortsFile = "DerivedCohortsSensitivity.csv",
+                    databaseName           = NULL,
+                    databaseDescription    = NULL,
+                    deathCohortId          = NULL,
                     generateCohorts        = TRUE,
-                    createTargetTable      = TRUE,
                     createDerivedCohorts   = TRUE,
                     runDiagnostics         = TRUE,
                     runDrugExposureDiagnostics = TRUE,
-                    packageName            = "PioneerBPA",
                     runIRandTTEAnalysis    = TRUE,
                     runComparativeEffectiveness = TRUE,
                     runTreatmentPatterns   = TRUE,
                     runSensitivity         = FALSE,
-                    psMethod               = c("matching", "weighting"),
-                    excludedCovariateConceptIds = c(),
-                    cmRiskWindowStart      = 1,
-                    cmRiskWindowEnd        = 1095,
-                    cmMinCohortSize        = 100,
-                    cmMinOutcomeEvents     = 10) {
+                    incrementalCohorts     = TRUE,
+                    includeCohortStats     = TRUE,
+                    stratifyBy             = NULL,
+                    runAalenJohansen       = FALSE,
+                    packageName            = "PioneerBPA") {
 
-  if (!dir.exists(outputFolder)) {
-    dir.create(outputFolder, recursive = TRUE)
+  # validateCoreConfig() returns invisible(TRUE), not the config - call it for
+  # its checks only, never assign its return value back to config
+  UEHCoreAnalytics::validateCoreConfig(config)
+  if (is.null(databaseName))        databaseName        <- config$databaseId
+  if (is.null(databaseDescription)) databaseDescription <- config$databaseId
+
+  if (!dir.exists(config$outputFolder)) {
+    dir.create(config$outputFolder, recursive = TRUE)
   }
 
   # --------------------------------------------------------------------------
-  # 1. Generate the study cohorts
+  # 1. Generate the base study cohorts (core: CohortGenerator)
   # --------------------------------------------------------------------------
   if (generateCohorts) {
     ParallelLogger::logInfo("Generating study cohorts")
-    generateStudyCohorts(
-      connectionDetails        = connectionDetails,
-      cdmDatabaseSchema        = cdmDatabaseSchema,
-      vocabularyDatabaseSchema = vocabularyDatabaseSchema,
-      cohortDatabaseSchema     = cohortDatabaseSchema,
-      cohortTable              = cohortTable,
-      outputFolder             = outputFolder,
-      incremental              = incrementalCohorts,
-      includeCohortStats       = includeCohortStats
+    UEHCoreAnalytics::generateStudyCohorts(
+      config             = config,
+      studyPackage       = packageName,
+      incremental        = incrementalCohorts,
+      includeCohortStats = includeCohortStats
     )
   }
 
   # --------------------------------------------------------------------------
-  # 2. Build the study target table (metastasis + bone + BPA + systemic tx)
-  # --------------------------------------------------------------------------
-  if (createTargetTable) {
-    ParallelLogger::logInfo("Building study target table")
-    PioneerBPA::createTargetTable(
-      connectionDetails    = connectionDetails,
-      cohortDatabaseSchema = cohortDatabaseSchema,
-      cohortTable          = cohortTable,
-      targetTable          = targetTable,
-      targetMetastasis     = targetMetastasis,
-      targetBones          = targetBones,
-      bpaZa                = bpaZa,
-      bpaDenosumab         = bpaDenosumab,
-      bpaAa                = bpaAa,
-      bpaAll               = bpaAll,
-      adt                  = adt,
-      arpi                 = arpi,
-      chemo                = chemo,
-      packageName          = packageName
-    )
-  }
-
-  # --------------------------------------------------------------------------
-  # 3. Build the derived cohorts
+  # 2. Build the derived cohorts (core: declared in DerivedCohorts.csv, no
+  #    study SQL) and append them into the base cohort table so base +
+  #    derived cohorts share one table for the single-call analyses below.
   # --------------------------------------------------------------------------
   if (createDerivedCohorts) {
     ParallelLogger::logInfo("Building derived cohorts")
-    PioneerBPA::createDerivedCohorts(
-      connectionDetails    = connectionDetails,
-      cohortDatabaseSchema = cohortDatabaseSchema,
-      targetTable          = targetTable,
-      cohortTable          = cohortTable,
-      cohortTableNew       = cohortTableNew,
-      targetMetastasis     = targetMetastasis,
-      packageName          = packageName
+    UEHCoreAnalytics::createDerivedCohorts(
+      config             = config,
+      studyPackage       = packageName,
+      derivedCohortTable = derivedCohortTable,
+      appendToBase       = TRUE
     )
-    PioneerBPA::appendDerivedCohortsToBase(connectionDetails      = connectionDetails,
-                                           cdmDatabaseSchema     = cdmDatabaseSchema,
-                                           cohortDatabaseSchema  = cohortDatabaseSchema,
-                                           cohortTable           = cohortTable,
-                                           cohortTableNew        = cohortTableNew,
-                                           packageName           = packageName)
   }
 
   # --------------------------------------------------------------------------
-  # 4. Run CohortDiagnostics on the derived cohorts
+  # Cohort set of the runDiagnostics step: the derived cohorts declared in
+  # DerivedCohorts.csv plus the two anchor base cohorts (1923 metastatic
+  # prostate cancer, 1769 bone metastatic site) - NOT every id in
+  # CohortsToCreate.csv. The PhenotypeLibrary overlap cohorts are added as
+  # covariates only, never characterized themselves.
+  # --------------------------------------------------------------------------
+  diagnosticsCohortIds <- NULL
+  if (runDiagnostics) {
+    diagnosticsCohortIds <- sort(unique(c(
+      read.csv(
+        system.file("settings", "DerivedCohorts.csv", package = packageName),
+        stringsAsFactors = FALSE
+      )$cohortId,
+      1923L, 1769L
+    )))
+  }
+
+  # --------------------------------------------------------------------------
+  # 3. Characterize the derived cohorts + the two anchor base cohorts
+  #    (1923, 1769), INCLUDING phenotype overlap: core one executeDiagnostics
+  #    call; derivedCohortsFile + derivedCohortTable make the core recognize
+  #    the 90xxx ids as derived (placeholder definitions, idempotent re-append
+  #    into config$cohortTable); overlapCohortPackage instantiates the
+  #    PhenotypeLibrary cohorts from PhenotypeCohorts.csv into the cohort
+  #    table and adds them as analysis-973 binary covariates (never
+  #    characterized themselves). Study overrides in
+  #    CharacterizationSettings.csv. Concept-based diagnostics are off:
+  #    derived cohorts carry no Circe JSON (the core forces these off as well).
   # --------------------------------------------------------------------------
   if (runDiagnostics) {
-    ParallelLogger::logInfo("Running derived cohort diagnostics")
-    PioneerBPA::runDerivedCohortDiagnostics(
-      connectionDetails    = connectionDetails,
-      cdmDatabaseSchema    = cdmDatabaseSchema,
-      cohortDatabaseSchema = cohortDatabaseSchema,
-      cohortTableNew       = cohortTableNew,
-      exportFolder         = file.path(outputFolder, "diagnostics"),
-      databaseId           = databaseId,
-      databaseName         = databaseName,
-      databaseDescription  = databaseDescription,
-      vocabularyDatabaseSchema = vocabularyDatabaseSchema,
-      minCellCount         = minCellCount,
-      packageName          = packageName
+    ParallelLogger::logInfo("Running characterization analyses (derived cohorts + base 1923, 1769, incl. PhenotypeLibrary overlap covariates)")
+    UEHCoreAnalytics::runCharacterizationAnalyses(
+      config                    = config,
+      studyPackage              = packageName,
+      cohortIds                 = diagnosticsCohortIds,  # derived 90xxx + base 1923, 1769
+      derivedCohortTable        = derivedCohortTable,
+      derivedCohortsFile        = "DerivedCohorts.csv",
+      overlapCohortPackage      = "PhenotypeLibrary",
+      overlapCohortsFile        = "PhenotypeCohorts.csv",
+      runBreakdownIndexEvents   = FALSE,
+      runInclusionStatistics    = FALSE,
+      runIncludedSourceConcepts = FALSE,
+      runOrphanConcepts         = FALSE
     )
   }
 
   # --------------------------------------------------------------------------
-  # 4b. Focused drug-exposure characterisation of the derived cohorts
+  # 4. Focused drug-exposure characterization of the derived cohorts (core:
+  #    same single executeDiagnostics call over the cohort table, minus the
+  #    base cohorts; DrugExposure-only settings file; non-covariate
+  #    diagnostics switched off)
   # --------------------------------------------------------------------------
   if (runDrugExposureDiagnostics) {
-    ParallelLogger::logInfo("Running drug-exposure diagnostics")
-    PioneerBPA::runDrugExposureDiagnostics(
-      connectionDetails        = connectionDetails,
-      cdmDatabaseSchema        = cdmDatabaseSchema,
-      vocabularyDatabaseSchema = vocabularyDatabaseSchema,
-      cohortDatabaseSchema     = cohortDatabaseSchema,
-      cohortTableNew           = cohortTableNew,
-      databaseId               = databaseId,
-      databaseName             = databaseName,
-      databaseDescription      = databaseDescription,
-      outputFolder             = outputFolder,
-      minCellCount             = minCellCount,
-      packageName              = packageName
+    ParallelLogger::logInfo("Running drug-exposure diagnostics (derived cohorts)")
+    baseIds <- read.csv(
+      system.file("settings", "CohortsToCreate.csv", package = packageName),
+      stringsAsFactors = FALSE
+    )$cohortId
+    UEHCoreAnalytics::runCharacterizationAnalyses(
+      config                        = config,
+      studyPackage                  = packageName,
+      cohortIds                     = NULL,
+      excludeCohortIds              = baseIds,  # derived cohorts only
+      settingsFile                  = "DrugExposureSettings.csv",  # useDrugExposure = TRUE only
+      exportSubFolder               = "drugExposureDiagnostics",
+      runTemporalCohortCharacterization = TRUE,
+      runBreakdownIndexEvents       = FALSE,
+      runInclusionStatistics        = FALSE,
+      runIncludedSourceConcepts     = FALSE,
+      runVisitContext               = FALSE,
+      runCohortRelationship         = FALSE,
+      runIncidenceRate              = FALSE,
+      runOrphanConcepts             = FALSE,
+      runTimeSeries                 = FALSE
     )
   }
 
   # --------------------------------------------------------------------------
-  # 5. Run IR and TTE analysis
+  # 5. Incidence rates + time-to-event for the safety outcomes
+  #    (core: IRsettings.csv; KM 3-year, optional Aalen-Johansen)
   # --------------------------------------------------------------------------
-
-  if (runIRandTTEAnalysis){
-    PioneerBPA::appendDerivedCohortsToBase(connectionDetails      = connectionDetails,
-                                            cdmDatabaseSchema     = cdmDatabaseSchema,
-                                            cohortDatabaseSchema  = cohortDatabaseSchema,
-                                            cohortTable           = cohortTable,
-                                            cohortTableNew        = cohortTableNew,
-                                            packageName           = packageName)
-
-    PioneerBPA::runIRandTTEAnalysis(connectionDetails        = connectionDetails,
-                                    cdmDatabaseSchema        = cdmDatabaseSchema,
-                                    cohortDatabaseSchema     = cohortDatabaseSchema,
-                                    cohortTable              = cohortTable,
-                                    databaseId               = databaseId,
-                                    targetCohortIds          = NULL,
-                                    outcomeCohortIds         = NULL,
-                                    minCellCount             = minCellCount,
-                                    outputFolder             = outputFolder
+  if (runIRandTTEAnalysis) {
+    ParallelLogger::logInfo("Running incidence-rate analysis")
+    UEHCoreAnalytics::runIncidenceRates(
+      config       = config,
+      studyPackage = packageName,
+      stratifyBy   = stratifyBy
     )
-    }
+    ParallelLogger::logInfo("Running time-to-event analysis")
+    UEHCoreAnalytics::runTimeToEvent(
+      config                 = config,
+      studyPackage           = packageName,
+      runAalenJohansen       = runAalenJohansen,
+      competingRiskCohortId  = deathCohortId,
+      stratifyBy             = stratifyBy
+    )
+  }
 
   # --------------------------------------------------------------------------
   # 6. Comparative effectiveness: denosumab (90210) vs zoledronic acid (90220)
-  #    The two arms must co-reside in cohortTable, so the derived cohorts are
-  #    appended first (idempotent; a no-op change if step 5 already did it).
+  #    (core CohortMethod analysis; the analysis plan lives in
+  #    inst/settings/CohortMethodSettings.csv; the two arms co-reside in the
+  #    base cohort table after step 2)
   # --------------------------------------------------------------------------
   if (runComparativeEffectiveness) {
     ParallelLogger::logInfo("Running comparative effectiveness analysis")
-    PioneerBPA::appendDerivedCohortsToBase(
-      connectionDetails    = connectionDetails,
-      cdmDatabaseSchema    = cdmDatabaseSchema,
-      cohortDatabaseSchema = cohortDatabaseSchema,
-      cohortTable          = cohortTable,
-      cohortTableNew       = cohortTableNew,
-      packageName          = packageName
-    )
-    PioneerBPA::runCohortMethodAnalysis(
-      connectionDetails           = connectionDetails,
-      cdmDatabaseSchema           = cdmDatabaseSchema,
-      cohortDatabaseSchema        = cohortDatabaseSchema,
-      cohortTable                 = cohortTable,
-      excludedCovariateConceptIds = excludedCovariateConceptIds,
-      psMethod                    = psMethod,
-      riskWindowStart             = cmRiskWindowStart,
-      riskWindowEnd               = cmRiskWindowEnd,
-      minCohortSize               = cmMinCohortSize,
-      minOutcomeEvents            = cmMinOutcomeEvents,
-      databaseId                  = databaseId,
-      minCellCount                = minCellCount,
-      outputFolder                = outputFolder,
-      packageName                 = packageName
+    UEHCoreAnalytics::runComparativeEffectiveness(
+      config       = config,
+      studyPackage = packageName
     )
   }
 
   # --------------------------------------------------------------------------
-  # 7. Treatment-pattern (dosing regimen) and denosumab/ZA switch analysis.
-  #    Reads administration events (1770/1771) from cohortTable and the arm
-  #    cohorts (90210/90220) from cohortTableNew.
+  # 7. Treatment-pattern (dosing regimen) and denosumab/ZA switch analysis
+  #    (study-specific; reads administration events 1770/1771 from the base
+  #    cohort table and the arm cohorts 90210/90220 from the derived table)
   # --------------------------------------------------------------------------
   if (runTreatmentPatterns) {
     ParallelLogger::logInfo("Running treatment-pattern analysis")
-    PioneerBPA::runTreatmentPatternAnalysis(
-      connectionDetails    = connectionDetails,
-      cohortDatabaseSchema = cohortDatabaseSchema,
-      drugCohortTable      = cohortTable,
-      armCohortTable       = cohortTableNew,
-      databaseId           = databaseId,
-      outputFolder         = outputFolder,
-      minCellCount         = minCellCount,
+    runTreatmentPatternAnalysis(
+      connectionDetails    = config$connectionDetails,
+      cohortDatabaseSchema = config$cohortDatabaseSchema,
+      drugCohortTable      = config$cohortTable,
+      armCohortTable       = derivedCohortTable,
+      databaseId           = config$databaseId,
+      outputFolder         = config$outputFolder,
+      minCellCount         = config$minCellCount,
       packageName          = packageName
     )
   }
 
   # --------------------------------------------------------------------------
-  # 8. Sensitivity cohorts (isolated: own target + derived tables, own folder)
+  # 8. Sensitivity cohorts (core: isolated spec file + isolated derived
+  #    table, appendToBase = FALSE so the main tables are never touched;
+  #    counts reported to sensitivity/sensitivityCohortCounts.csv)
   # --------------------------------------------------------------------------
   if (runSensitivity) {
     ParallelLogger::logInfo("Running sensitivity cohort analysis")
-    PioneerBPA::runSensitivityAnalysis(
-      connectionDetails    = connectionDetails,
-      cohortDatabaseSchema = cohortDatabaseSchema,
-      cohortTable          = cohortTable,
-      targetMetastasis     = targetMetastasis,
-      targetBones          = targetBones,
-      bpaZa                = bpaZa,
-      bpaDenosumab         = bpaDenosumab,
-      bpaAa                = bpaAa,
-      bpaAll               = bpaAll,
-      adt                  = adt,
-      arpi                 = arpi,
-      chemo                = chemo,
-      databaseId           = databaseId,
-      outputFolder         = outputFolder,
-      minCellCount         = minCellCount,
-      packageName          = packageName
+    counts <- UEHCoreAnalytics::createDerivedCohorts(
+      config             = config,
+      studyPackage       = packageName,
+      derivedCohortTable = sensitivityCohortTable,
+      derivedCohortsFile = sensitivityCohortsFile,
+      appendToBase       = FALSE
+    )
+    spec <- read.csv(
+      system.file("settings", sensitivityCohortsFile, package = packageName),
+      stringsAsFactors = FALSE
+    )
+    sensFolder <- file.path(config$outputFolder, "sensitivity")
+    if (!dir.exists(sensFolder)) {
+      dir.create(sensFolder, recursive = TRUE)
+    }
+    report <- merge(
+      data.frame(cohortId = as.double(spec$cohortId),
+                 cohortName = spec$cohortName, stringsAsFactors = FALSE),
+      counts, by = "cohortId", all.x = TRUE
+    )
+    report$databaseId <- config$databaseId
+    report <- UEHCoreAnalytics::suppressSmallCells(
+      report,
+      intersect(c("cohortEntries", "cohortSubjects"), names(report)),
+      config$minCellCount
+    )
+    report <- report[order(report$cohortId), ]
+    readr::write_excel_csv(
+      report, file.path(sensFolder, "sensitivityCohortCounts.csv"), na = ""
     )
   }
 

@@ -1,27 +1,56 @@
-cohort_definition_id = 90100, include all individuals from @target_table with non NA bone_date within -90 to +30 of metastasis_date. cohort_start_date is the bone_date
+Derived cohorts are DECLARED in DerivedCohorts.csv (UEHCoreAnalytics grammar:
+cohortId, cohortName, anchorCohortId, start, end, where) and compiled to SQL by
+UEHCoreAnalytics::compileDerivedCohortSpec() -- no hand-written derivation SQL.
+See UEHCoreAnalytics inst/doc/DerivedCohorts.md for the full grammar.
 
-cohort_definition_id = 90200, include individuals from @target_table with non NA za_start_date or non NA denosumab_start_date. cohort_start_date is the earliest of these two dates
+Semantics (base ids: 1768 metastatic prostate cancer, 1769 bone metastatic site,
+1770 ZA, 1771 denosumab, 1772 ADT, 1773 ARPI, 1774 chemotherapy):
 
-cohort_definition_id = 90300. include individuals from @target_table with both NA za_start_date and denosumab_start_date. cohort_start_date is the earliest from adt_start_date, arpi_start_date, chemo_start_date
+90100  Bone metastasis index: subjects in 1768 with a 1769 entry within -90..+30
+       days of the 1768 start; cohort start = that bone-metastasis date.
+       NOTE: written as START(FIRST OF 1769;1769,-90,30) - a windowed single-id
+       START(1769,...) compiles to a correlated scalar subquery in the SELECT
+       list, which Redshift rejects ("This type of correlated subquery pattern
+       is not supported yet"); FIRST OF compiles to a CASE + WHERE predicate,
+       which Redshift supports. The duplicated id is intentional.
+90200  BPA new user: subjects in 90100 with NO ZA/denosumab entry before
+       bone_date - 30 (OUT(1770;1771,-73000,-31); -73000d ~ 200y = "ever";
+       window bounds are inclusive, so a dose exactly at -31 excludes, at -30
+       counts as start) and at least one ZA/denosumab entry within
+       -30..+36500 of the 90100 start (IN(1770;1771,-30,36500)); cohort start =
+       earliest in-window entry = the first-ever ZA/denosumab dose
+       (START(FIRST OF 1770;1771,-30,36500); ties -> ZA). Patients with any BPA
+       line before the window AND a later line inside it are prevalent and
+       EXCLUDED (window columns aggregate over all of a subject's rows).
+       NOTE: 90200 + 90300 no longer partition 90100 - prevalent users with
+       in-window doses fall into neither.
+90300  No BPA: subjects in 90100 with no ZA/denosumab entry on/after
+       bone_date - 30 and at least one of ADT/ARPI/chemo within -30..+180;
+       cohort start = earliest systemic start (ties ADT > ARPI > chemo).
+90210  First BPA is denosumab: FIRST(1771 OF 1770;1771); start = denosumab start.
+90220  First BPA is ZA:        FIRST(1770 OF 1770;1771); start = ZA start.
+90211-90214 / 90221-90224 / 90301-90304  Arm subsets with ADT / ARPI / chemo
+       started within -30..+180 days of the arm index (IN/OUT on 1772;1773;1774);
+       no-BPA rows keep the 90300 index (earliest systemic start).
 
-cohort_definition_id = 90210, individuals from 90200 with bpa_type = "Denosumab", cohort_start_date is denosumab_start_date
+All derived cohorts end at the anchor cohort's end date (end = anchor).
 
-cohort_definition_id = 90220, individuals from 90200 with bpa_type = "ZA", cohort_start_date is za_start_date
+SENSITIVITY SET (DerivedCohortsSensitivity.csv, same grammar, built by
+UEHCoreAnalytics::createDerivedCohorts into its OWN table with appendToBase =
+FALSE - the main cohort/derived tables are never touched):
 
-cohort_definition_id = 90211, individuals from 90210, with adt_start_date within -30 to 180 days from metastasis_date and no records within this window or NA for arpi_start_date and chemo_start_date. cohort_start_date is denosumab_start_date
-
-cohort_definition_id = 90212, individuals from 90210, with both adt_start_date and arpi_start_date within -30 to 180 days from metastasis_date and no records within this window or NA for chemo_start_date. cohort_start_date is denosumab_start_date
-
-cohort_definition_id = 90213, individuals from 90210, with both adt_start_date and chemo_start_date within -30 to 180 days from metastasis_date and no records within this window or NA for arpi_start_date. cohort_start_date is denosumab_start_date
-
-cohort_definition_id = 90214, individuals from 90210, with adt_start_date and chemo_start_date within and arpi_start_date -30 to 180 days from metastasis_date. cohort_start_date is denosumab_start_date
-
-cohort_definition_id = 90221, individuals from 90220, with adt_start_date within -30 to 180 days from metastasis_date and no records within this window or NA for arpi_start_date and chemo_start_date. cohort_start_date is za_start_date
-
-cohort_definition_id = 90222, individuals from 90220, with both adt_start_date and arpi_start_date within -30 to 180 days from metastasis_date and no records within this window or NA for chemo_start_date. cohort_start_date is za_start_date
-
-cohort_definition_id = 90223, individuals from 90220, with both adt_start_date and chemo_start_date within -30 to 180 days from metastasis_date and no records within this window or NA for arpi_start_date. cohort_start_date is za_start_date
-
-cohort_definition_id = 90224, individuals from 90220, with adt_start_date and chemo_start_date within and arpi_start_date within -30 to 180 days from metastasis_date. cohort_start_date is za_start_date
-
-Join with @cohort_table to insert cohort_end_date
+90100  same bone-metastasis index as the main set.
+90200  BPA new user incl. alendronic acid: no 1770/1771/1823 entry before the
+       window (OUT(1770;1771;1823,-73000,-31)) and >=1 entry within
+       -30..+36500 (IN(1770;1771;1823,-30,36500)); start =
+       START(FIRST OF 1770;1771;1823,-30,36500), ties ZA > denosumab > AA
+       (list order). Prevalent users (any pre-window line) are excluded.
+90210/90220/90230  first-agent arms denosumab / ZA / AA via
+       FIRST(<id> OF 1770;1771;1823) - list order reproduces the old bpa_type
+       tie rules (ZA wins ties; denosumab needs deno < ZA and deno <= AA;
+       AA needs aa < ZA and aa < deno).
+90240  other BPA: has any-BPA (1822) within -30..+36500 of the bone date and
+       no ZA/denosumab/AA in that window: START(1822,-30,36500) + OUT(1770;1771;1823,-30,36500).
+90300  no ZA and no denosumab (AA NOT excluded here, as in the original),
+       with >=1 systemic treatment; start = earliest systemic (ties ADT > ARPI > chemo).
+90400  no BPA of any kind (OUT 1770;1771;1823;1822), with >=1 systemic treatment.

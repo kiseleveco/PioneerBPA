@@ -1,18 +1,18 @@
-cohortId,cohortName,cohortDescription
-90100,Bone metastasis index,Individuals with a non-missing bone-metastasis date falling within -90 to +30 days of the metastasis date. Cohort start is the bone-metastasis date; cohort end is taken from the metastasis cohort record.
-90200,Any bone-targeting agent (BPA),Individuals with a zoledronic acid (ZA) and/or denosumab start. Cohort start is the earlier of the two BPA start dates (ties assigned to ZA); cohort end is taken from the metastasis cohort record.
-90300,No bone-targeting agent (BPA),"Individuals with no ZA and no denosumab start, who received at least one of ADT, ARPI, or chemotherapy. Cohort start is the earliest of the ADT/ARPI/chemo start dates (same-day ties resolved ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
-90210,BPA: Denosumab,Individuals in the BPA population whose first bone-targeting agent is denosumab. Cohort start is the denosumab start date; cohort end is taken from the metastasis cohort record.
-90220,BPA: Zoledronic acid (ZA),Individuals in the BPA population whose first bone-targeting agent is ZA. Cohort start is the ZA start date; cohort end is taken from the metastasis cohort record.
-90211,Denosumab + ADT only,"Denosumab individuals with ADT started within -30 to +180 days of the metastasis date, and no ARPI or chemotherapy within that window. Cohort start is the denosumab start date; cohort end is taken from the metastasis cohort record."
-90212,Denosumab + ADT + ARPI,"Denosumab individuals with both ADT and ARPI started within -30 to +180 days of the metastasis date, and no chemotherapy within that window. Cohort start is the denosumab start date; cohort end is taken from the metastasis cohort record."
-90213,Denosumab + ADT + chemotherapy,"Denosumab individuals with both ADT and chemotherapy started within -30 to +180 days of the metastasis date, and no ARPI within that window. Cohort start is the denosumab start date; cohort end is taken from the metastasis cohort record."
-90214,Denosumab + ADT + ARPI + chemotherapy,"Denosumab individuals with ADT, ARPI, and chemotherapy all started within -30 to +180 days of the metastasis date. Cohort start is the denosumab start date; cohort end is taken from the metastasis cohort record."
-90221,ZA + ADT only,"ZA individuals with ADT started within -30 to +180 days of the metastasis date, and no ARPI or chemotherapy within that window. Cohort start is the ZA start date; cohort end is taken from the metastasis cohort record."
-90222,ZA + ADT + ARPI,"ZA individuals with both ADT and ARPI started within -30 to +180 days of the metastasis date, and no chemotherapy within that window. Cohort start is the ZA start date; cohort end is taken from the metastasis cohort record."
-90223,ZA + ADT + chemotherapy,"ZA individuals with both ADT and chemotherapy started within -30 to +180 days of the metastasis date, and no ARPI within that window. Cohort start is the ZA start date; cohort end is taken from the metastasis cohort record."
-90224,ZA + ADT + ARPI + chemotherapy,"ZA individuals with ADT, ARPI, and chemotherapy all started within -30 to +180 days of the metastasis date. Cohort start is the ZA start date; cohort end is taken from the metastasis cohort record."
-90301,No BPA + ADT only,"No-BPA (90300) individuals with ADT started within -30 to +180 days of the metastasis date, and no ARPI or chemotherapy within that window. Cohort start is identical to 90300 (earliest of ADT/ARPI/chemo, ties ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
-90302,No BPA + ADT + ARPI,"No-BPA (90300) individuals with both ADT and ARPI started within -30 to +180 days of the metastasis date, and no chemotherapy within that window. Cohort start is identical to 90300 (earliest of ADT/ARPI/chemo, ties ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
-90303,No BPA + ADT + chemotherapy,"No-BPA (90300) individuals with both ADT and chemotherapy started within -30 to +180 days of the metastasis date, and no ARPI within that window. Cohort start is identical to 90300 (earliest of ADT/ARPI/chemo, ties ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
-90304,No BPA + ADT + ARPI + chemotherapy,"No-BPA (90300) individuals with ADT, ARPI, and chemotherapy all started within -30 to +180 days of the metastasis date. Cohort start is identical to 90300 (earliest of ADT/ARPI/chemo, ties ADT > ARPI > chemo); cohort end is taken from the metastasis cohort record."
+cohortId,cohortName,anchorCohortId,start,end,where
+90100,Bone metastasis index,1923,"START(FIRST OF 1769;1769,-90,30)",anchor,"IN(1769,-90,30)"
+90200,BPA new user (any BPA start in window),90100,"START(FIRST OF 1770;1771,-30,36500)",anchor,"OUT(1770;1771,-36500,-31) & IN(1770;1771,-30,36500)"
+90300,No bone-targeting agent (BPA),90100,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"OUT(1770;1771,-30,36500)"
+90210,BPA: Denosumab,90200,START(1771),anchor,FIRST(1771 OF 1770;1771)
+90220,BPA: Zoledronic acid (ZA),90200,START(1770),anchor,FIRST(1770 OF 1770;1771)
+90211,Denosumab + ADT only,90210,START(1771),anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & OUT(1774,-30,180)"
+90212,Denosumab + ADT + ARPI,90210,START(1771),anchor,"IN(1772,-30,180) & IN(1773,-30,180) & OUT(1774,-30,180)"
+90213,Denosumab + ADT + chemotherapy,90210,START(1771),anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & IN(1774,-30,180)"
+90214,Denosumab + ADT + ARPI + chemotherapy,90210,START(1771),anchor,"IN(1772,-30,180) & IN(1773,-30,180) & IN(1774,-30,180)"
+90221,ZA + ADT only,90220,START(1770),anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & OUT(1774,-30,180)"
+90222,ZA + ADT + ARPI,90220,START(1770),anchor,"IN(1772,-30,180) & IN(1773,-30,180) & OUT(1774,-30,180)"
+90223,ZA + ADT + chemotherapy,90220,START(1770),anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & IN(1774,-30,180)"
+90224,ZA + ADT + ARPI + chemotherapy,90220,START(1770),anchor,"IN(1772,-30,180) & IN(1773,-30,180) & IN(1774,-30,180)"
+90301,No BPA + ADT only,90300,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & OUT(1774,-30,180)"
+90302,No BPA + ADT + ARPI,90300,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"IN(1772,-30,180) & IN(1773,-30,180) & OUT(1774,-30,180)"
+90303,No BPA + ADT + chemotherapy,90300,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"IN(1772,-30,180) & OUT(1773,-30,180) & IN(1774,-30,180)"
+90304,No BPA + ADT + ARPI + chemotherapy,90300,"START(FIRST OF 1772;1773;1774,-30,180)",anchor,"IN(1772,-30,180) & IN(1773,-30,180) & IN(1774,-30,180)"
