@@ -1,7 +1,7 @@
 # Plot Kaplan-Meier curves from the core time-to-event output (kmTable.csv).
 #
-# One PNG per outcome (x type): x = time since index (months), y = cumulative
-# incidence (1 - surv) with 95% CI ribbon, one line per target cohort.
+# One PNG per target cohort: x = time since index (months), y = survival
+# probability (surv) with 95% CI ribbon, outcomes as facets.
 # Rows with suppressed small cells (n_event < 0) are dropped from the curves.
 
 # ---- parameters --------------------------------------------------------------
@@ -20,9 +20,9 @@ km <- km[km$time <= maxDays, ]
 if (!is.null(targetIds))  km <- km[km$targetId %in% targetIds, ]
 if (!is.null(outcomeIds)) km <- km[km$outcomeId %in% outcomeIds, ]
 
-km$cumInc   <- 1 - km$surv
-km$ciLower  <- 1 - km$ci_upper                   # CI for 1 - surv flips the bounds
-km$ciUpper  <- 1 - km$ci_lower
+km$survPct  <- km$surv
+km$ciLower  <- km$ci_lower
+km$ciUpper  <- km$ci_upper
 km$months   <- km$time / 30.4375
 km$target   <- paste0(km$targetId, " ", km$target)
 
@@ -35,15 +35,15 @@ for (tid in sort(unique(km$targetId))) {
   d <- km[km$targetId == tid, ]
   tnm <- unique(d$target)
 
-  p <- ggplot(d, aes(x = months, y = cumInc)) +
+  p <- ggplot(d, aes(x = months, y = survPct)) +
     geom_ribbon(aes(ymin = ciLower, ymax = ciUpper), fill = "steelblue", alpha = 0.2) +
     geom_step(color = "steelblue", linewidth = 0.7) +
     facet_wrap(~ paste0(outcome, " (", outcomeId, ", ", type, ")"), ncol = 4) +
-    scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+    scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
     labs(
-      title    = paste0("KM curves: ", tnm),
+      title    = paste0("KM survival curves: ", tnm),
       subtitle = paste0("database: ", unique(d$databaseId), "; horizon ", maxDays, " days"),
-      x = "Months since cohort index", y = "Cumulative incidence (1 - survival)"
+      x = "Months since cohort index", y = "Survival probability"
     ) +
     theme_minimal(base_size = 10) +
     theme(strip.text = element_text(size = 8))
