@@ -194,6 +194,7 @@ Supporting resources under `inst/`:
 | 1774 | Chemotherapy |
 | 1775–1779, 1810, 1812, 1813 | Safety outcomes (see `IRsettings.csv`) |
 | 1822, 1823 | Any BPA; alendronic acid (AA, sensitivity set) |
+| 1924, 1925 | Using Drug + Procedure concepts for index events. To be used in case DB has these types of recoeds |
 
 **Derived cohorts** (`inst/settings/DerivedCohorts.csv`, core grammar): the
 bone-metastasis index (90100), the BPA (90200) and no-BPA (90300) populations,

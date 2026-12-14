@@ -28,9 +28,8 @@ library(PioneerBPA)
 # ------------------------------------------------------------------------------
 # 1. Site-specific database connection  (edit these for every site)
 # ------------------------------------------------------------------------------
-source("../../credentials.r")
 
-JDBC <- "/home/a_kiselev/Jdbc"
+JDBC <- "path/to/driver"
 connectionDetails <- DatabaseConnector::createConnectionDetails(
   dbms        = DBMS,
   user        = USER,
@@ -45,18 +44,17 @@ connectionDetails <- DatabaseConnector::createConnectionDetails(
 # ------------------------------------------------------------------------------
 config <- UEHCoreAnalytics::createCoreConfig(
   connectionDetails        = connectionDetails,
-  cdmDatabaseSchema        = "marketscan_ccaemdcr_prod_merged",          # read-only CDM
-  vocabularyDatabaseSchema = "marketscan_ccaemdcr_prod_merged",          # usually same as CDM
-  cohortDatabaseSchema     = "marketscan_ccaemdcr_aug2025_results",      # write-enabled; needs read/write/delete
-  cohortTable              = "cohortBPA",
-  databaseId               = "MarketScan_combined_2026",                 # short identifier, no spaces
-  outputFolder             = file.path("/home/a_kiselev/output",
-                                       "MarketScan_combined_2026_BPA_refactored"),
-  minCellCount             = 5
+  cdmDatabaseSchema        = "schema name",          # read-only CDM
+  vocabularyDatabaseSchema = "vocabulary schema name",          # usually same as CDM
+  cohortDatabaseSchema     = "results schema name",      # write-enabled; needs read/write/delete
+  cohortTable              = "cohort Table Name",
+  databaseId               = "MarketScan_combined_2026",                 # to be used in exported results
+  outputFolder             = file.path("path/to/output/folder"), # will be created if it doesn't exist
+  minCellCount             = 5 # adjust to your site's privacy requirements, minimum 5 recommended by OHDSI
 )
 
-databaseName        <- "MarketScan combined 2026"
-databaseDescription <- "MarketScan combined 2026"
+databaseName        <- "Short name" # will be used in the results
+databaseDescription <- "Description" # will be used in the results
 
 # Temp table emulation (Oracle / some Spark configs)
 options(sqlRenderTempEmulationSchema = NULL)
@@ -114,6 +112,6 @@ PioneerBPA::execute(
   runSensitivity              = runSensitivity,
   stratifyBy                  = stratifyBy,
   runAalenJohansen            = runAalenJohansen,
-  incrementalCohorts          = TRUE
+  incrementalCohorts          = FALSE # default
 )
 
